@@ -26,6 +26,8 @@ export interface RimOptions {
    */
   pageSize: (index: number) => { width: number; height: number } | null;
   isFilled: (fieldId: number) => boolean;
+  /** 入力した文字が枠からはみ出す設問。枠とラベルに印を付ける(文字は公式画面と同じく切り取らない) */
+  isOver?: (fieldId: number) => boolean;
   /**
    * 入力した文字を枠の上に重ねて見せる(保存される画像と同じ描画。位置は解答欄の中央)。
    * 文字が無い設問は null。座標は用紙の絶対座標(rim と同じ)。
@@ -156,8 +158,16 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
       goTo("question", 0);
     });
     answerTab.addEventListener("click", () => {
-      pendingFocusId = null;
-      goTo("answer", 0);
+      // 選んでいる設問があれば、その設問の枠のあるページ・位置へ寄せる(先頭から探し直させない)
+      const active = activeFieldId != null ? rims?.fields.find((f) => f.id === activeFieldId) : undefined;
+      if (active) {
+        pendingFocusId = active.id;
+        goTo("answer", pageArrayIndex(answerImages, active.page));
+        whenImageReady(focusActiveRim);
+      } else {
+        pendingFocusId = null;
+        goTo("answer", 0);
+      }
     });
   }
 
@@ -340,15 +350,18 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
       box.classList.toggle("locked", field.locked);
       box.classList.toggle("active", active && !field.locked);
       box.classList.toggle("filled", filled && !active && !field.locked);
+      const over = !field.locked && !!rims.isOver?.(field.id);
+      box.classList.toggle("over", over);
       const labelEl = box.querySelector(".es-rim-label");
       if (labelEl) {
-        labelEl.textContent = field.locked
+        const base = field.locked
           ? `${field.label} — 編集不可`
           : active
             ? `${field.label} — 入力中`
             : filled
               ? field.label
               : `${field.label} — 未入力`;
+        labelEl.textContent = over ? `${base} — はみ出し` : base;
       }
     }
   }

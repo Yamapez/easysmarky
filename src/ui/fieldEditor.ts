@@ -99,6 +99,18 @@ function charCount(text: string): number {
   return [...text.replace(/\r\n|\r|\n/g, "")].length;
 }
 
+/** 入力したテキストが解答欄(rim)に収まらないか。保存時と同じ計測式・同じ本文(マス目に合わせた改行を含む)で測る */
+export function fieldOverflows(field: EditableField): boolean {
+  if (!isEditableField(field) || !field.text.trim()) return false;
+  const size = measureText({
+    text: renderedText(field),
+    fontSize: field.fontSize,
+    lineHeight: field.lineHeight,
+    direction: field.direction as typeof Direction.Horizon,
+  });
+  return size.width > field.raw.rim[2] || size.height > field.raw.rim[3];
+}
+
 export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   const { cutMargin } = opts;
   const field: EditableField = { ...opts.field };
@@ -523,14 +535,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       fitWarning.style.display = "none";
       return;
     }
-    // 保存と同じ本文(マス目に合わせた改行を含む)で測る
-    const size = measureText({
-      text: renderedText(field),
-      fontSize: field.fontSize,
-      lineHeight: field.lineHeight,
-      direction: field.direction as typeof Direction.Horizon,
-    });
-    const over = size.width > field.raw.rim[2] || size.height > field.raw.rim[3];
+    const over = fieldOverflows(field);
     fitEl.textContent = over ? `${count}字 ／ 解答欄からはみ出します` : `${count}字 ／ 収まります`;
     fitEl.classList.toggle("over", over);
     fitWarning.style.display = over ? "block" : "none";

@@ -503,6 +503,23 @@ async function runAssertions() {
     questionPaneDisplay: getComputedStyle(q(".es-pane-question")).display,
     formPaneDisplay: getComputedStyle(q(".es-pane-form")).display,
     stripChips: qa(".es-strip-chip").length,
+    // チップは違う部分だけを出し、共通の前置きは見出しにする。名前(読み上げ)は省略しない
+    stripFirstChip: {
+      text: (qa(".es-strip-chip")[0]?.textContent || "").replace("!", "").trim(),
+      aria: qa(".es-strip-chip")[0]?.getAttribute("aria-label"),
+      lockedAria: qa(".es-strip-chip")[2]?.getAttribute("aria-label"),
+      lockedText: (qa(".es-strip-chip")[2]?.textContent || "").replace("!", "").trim(),
+      groups: qa(".es-strip-group").map((g) => (g.textContent || "").trim()),
+    },
+    // スマホでも進捗の数字は見える(「入力済み」の語だけ畳む)
+    progressVisible: (() => {
+      const c = q(".es-progress-count");
+      const w = q(".es-progress-word");
+      return {
+        countShown: getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width > 0,
+        wordShown: !!w && getComputedStyle(w).display !== "none",
+      };
+    })(),
     editorName: (q(".es-editor-name").textContent || "").trim(),
     progress: (q(".es-progress-count").textContent || "").trim(),
     // 初期表示は「問題」ページなので解答欄の枠は出ない(rim座標は解答用紙のもの)
@@ -638,6 +655,25 @@ async function runAssertions() {
     rimCount: qa(".es-rim").length,
     firstRimStyle: rimStyle(0),
   };
+
+  // --- 問題タブ→解答用紙タブで、選んでいる設問(ウ・2ページ目)の枠へ寄る ---
+  {
+    const tabs = [...qa(".es-viewer-tabs button")];
+    tabs[0].click(); // 問題
+    await sleep(300);
+    tabs[1].click(); // 解答用紙
+    await sleep(900);
+    const sc = q(".es-pane-question .es-viewer-scroll");
+    const act = q(".es-rim.active");
+    const sr = sc.getBoundingClientRect();
+    const br = act?.getBoundingClientRect();
+    results.steps.tabFocus = {
+      pager: (q(".es-viewer-count").textContent || "").trim(),
+      activeTab: (q(".es-viewer-tabs .active")?.textContent || "").trim(),
+      rimVisible: !!br && br.bottom > sr.top && br.top < sr.bottom && br.right > sr.left && br.left < sr.right,
+      editorName: (q(".es-editor-name").textContent || "").trim(),
+    };
+  }
 
   // --- 縦長の解答欄: 高さの上限が当たっても縦横比が崩れないか ---
   // 設問オ(2ページ目・rim 100x260)は他と違って縦長なので、ここだけが

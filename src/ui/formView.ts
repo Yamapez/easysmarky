@@ -24,7 +24,7 @@ import {
 } from "../storage/backup";
 import { saveLastSheet } from "../storage/listState";
 import { loadPrefs, onPrefsChange } from "../storage/prefs";
-import { createFieldEditor, fieldLabel, fieldShortLabel, type FieldEditorHandle } from "./fieldEditor";
+import { createFieldEditor, fieldLabel, fieldOverflows, fieldShortLabel, type FieldEditorHandle } from "./fieldEditor";
 import type { HeaderHandle } from "./overlay";
 import { readingWindowRect } from "../model/readingWindow";
 import {
@@ -312,6 +312,10 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
         const f = fieldById.get(id);
         return !!f && isFilledField(f);
       },
+      isOver: (id) => {
+        const f = fieldById.get(id);
+        return !!f && fieldOverflows(f);
+      },
       // 入力した文字を枠の上に出す。解答欄プレビューと同じ描画・同じ中央配置(再開した下書きの既存位置は別。answerLayout.ts 参照)
       text: (id) => {
         const f = fieldById.get(id);
@@ -459,17 +463,28 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   }
 
   // ---------------------------------------------------------------- ストリップ
-  const stripItems: StripItem[] = rimFields.map((f) => ({
-    id: f.id,
-    page: f.page,
-    label: f.label,
-    locked: f.locked,
-  }));
+  // 「問1 (1) ア」→ 見出し「問1 (1)」+ チップ「ア」。違うのは最後の1つだけなので、狭い画面で多く並べられる
+  const stripItems: StripItem[] = rimFields.map((f) => {
+    const raw = fieldById.get(f.id)?.raw;
+    const parts = raw ? [raw.part1, raw.part2, raw.part3].filter((p): p is string => p != null && p !== "") : [];
+    return {
+      id: f.id,
+      page: f.page,
+      label: f.label,
+      group: parts.length > 1 ? parts.slice(0, -1).join(" ") : "",
+      short: parts.length > 1 ? parts[parts.length - 1] : f.label,
+      locked: f.locked,
+    };
+  });
   const strip = createQuestionStrip({
     items: stripItems,
     isFilled: (id) => {
       const f = fieldById.get(id);
       return !!f && isFilledField(f);
+    },
+    isOver: (id) => {
+      const f = fieldById.get(id);
+      return !!f && fieldOverflows(f);
     },
     onSelect: (id) => focusField(id, { focusInput: true }),
   });
@@ -538,7 +553,12 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   // ---------------------------------------------------------------- 表示の更新
   function refreshProgress(): void {
     const filled = fields.filter(isFilledField).length;
-    progressCount.textContent = `入力済み ${filled}/${editableCount}`;
+    // 文字列は「入力済み 3/5」のまま。スマホでは「入力済み」だけ CSS で畳み、数字は残す
+    progressCount.textContent = "";
+    const word = document.createElement("span");
+    word.className = "es-progress-word";
+    word.textContent = "入力済み ";
+    progressCount.append(word, `${filled}/${editableCount}`);
     progressFill.style.width = editableCount > 0 ? `${(filled / editableCount) * 100}%` : "0";
     const allFilled = editableCount > 0 && filled >= editableCount;
     progressFill.classList.toggle("done", allFilled);
@@ -546,6 +566,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     saveNote.textContent = allFilled
       ? "全設問の入力が済みました。下書き保存したら、提出は公式のSmarky画面から行ってください。"
       : "提出は公式のSmarky画面から行ってください。";
+
+    // スマホでは「提出は公式画面から」の常時表示を畳む(入力欄の高さを取るため)。全部入ったときの案内だけ残す
+    saveNote.classList.toggle("all-filled", allFilled);
 
     const noEmpty = nextEmptyId() === null;
     nextEmptyBtn.disabled = noEmpty;
@@ -579,6 +602,13 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     const caution = cautionText();
     if (caution) {
       text = text ? `${text} ${caution}` : caution;
+      color = "#8a5a00";
+    }
+    // 保存は止めないが、解答用紙で枠の外に出る設問があることは、保存のたびに目に入る場所で知らせる
+    const overCount = fields.filter(fieldOverflows).length;
+    if (overCount > 0) {
+      const note = `解答欄からはみ出す設問が${overCount}件あります(設問チップの「!」)。`;
+      text = text ? `${text} ${note}` : note;
       color = "#8a5a00";
     }
     setSaveStatus(text, color);
@@ -708,6 +738,8 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
       },
     });
     editorBody.appendChild(editor.element);
+    // 前の設問のスクロール位置を引きずらない。設問名とプレビューが先頭から見える状態で始める
+    editorBody.scrollTop = 0;
   }
 
   interface FocusOptions {

@@ -789,6 +789,14 @@ button:focus-visible,
   white-space: nowrap;
   margin: 0 4px;
 }
+.es-strip-group {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: bold;
+  color: #5b6770;
+  white-space: nowrap;
+  margin: 0 2px 0 6px;
+}
 .es-strip-chip {
   flex: 0 0 auto;
   display: flex;
@@ -813,6 +821,21 @@ button:focus-visible,
   background: #f2f4f5;
   color: #8b959b;
 }
+.es-strip-chip.over { border-color: #c77700; }
+.es-strip-over {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #c77700;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+}
+.es-strip-over[hidden] { display: none; }
 .es-strip-dot {
   width: 8px;
   height: 8px;
@@ -967,6 +990,8 @@ button:focus-visible,
   pointer-events: none;
 }
 .es-rim.filled .es-rim-label { background: #4caf50; }
+.es-rim.over:not(.active) { border-color: #c77700; border-style: dashed; }
+.es-rim.over:not(.active) .es-rim-label { background: #c77700; }
 .es-rim.active .es-rim-label { background: #2196c9; }
 /* 表示の可否は renderRims() が .is-on で切り替える。インラインの display に
    していたときはメディアクエリで消せなかった(インラインが CSS に勝つため) */
@@ -1118,7 +1143,8 @@ button:focus-visible,
   .es-preview-wrap canvas.es-crop { max-height: min(200px, calc(var(--es-vvh, 100vh) * .26)); }
   .es-editor-nav.pc-only { display: none; }
   .es-editor-head .es-editor-name { display: none; }
-  .es-progress-count, .es-autosave { display: none; }
+  .es-autosave, .es-progress-word { display: none; }
+  .es-save-note:not(.all-filled) { display: none; }
   .es-progress-bar { width: 52px; }
   .es-header-right { gap: 8px; }
   /* 狭い幅では、右側のボタン(設定・閉じるなど)が画面の外へ切れないよう、ヘッダを折り返す */
