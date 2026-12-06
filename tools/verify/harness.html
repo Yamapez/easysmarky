@@ -760,6 +760,33 @@ async function runAssertions() {
     fit: (q(".es-fit").textContent || "").trim(),
   };
 
+  // --- はみ出す入力は、チップの「!」・枠の印・保存バーの件数で知らせる(保存は止めない) ---
+  // 検査のあとは入力を元に戻し、後続の手順の前提を変えない
+  {
+    const keep = ta.value;
+    const readOver = () => {
+      const chip = qa(".es-strip-chip.active")[0];
+      const rim = q(".es-rim.active");
+      const over = rim?.dataset.fieldId ? qa(`.es-rim[data-field-id="${rim.dataset.fieldId}"]`)[0] : null;
+      return {
+        chipMark: !!chip && !chip.querySelector(".es-strip-over").hidden,
+        chipAria: chip?.getAttribute("aria-label") || "",
+        rimOver: !!over && over.classList.contains("over"),
+        rimLabel: (over?.querySelector(".es-rim-label")?.textContent || "").trim(),
+        status: (q(".es-save-status")?.textContent || "").trim(),
+        overChips: qa(".es-strip-chip.over").length,
+      };
+    };
+    ta.value = "あ".repeat(120);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(500);
+    const over = readOver();
+    ta.value = keep;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(500);
+    results.steps.overflowMarks = { over, back: readOver() };
+  }
+
   // --- 入力した文字が左の解答用紙の枠の上にも出る(保存される画像と同じ位置) ---
   // 入力後に枠の中へ文字の画像が出ること、空にすると消えること、ページを送って戻っても残ることを見る。
   // 検査のあとは入力を元に戻し、後続の手順(ショートカット・保存)の前提を変えない

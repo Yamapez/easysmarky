@@ -346,6 +346,13 @@ function assertAll(label, r, viewportWidth) {
   check(`${label}: 枠がページごとの用紙サイズで置かれる`,
     s.stripNav.firstRimStyle?.left === "0%" && s.stripNav.firstRimStyle?.width === "95%",
     s.stripNav.firstRimStyle);
+  check(`${label}: はみ出す入力は、チップの「!」・枠の印・保存バーの件数で知らせ、収まれば消える`,
+    s.overflowMarks.over.chipMark && s.overflowMarks.over.chipAria.includes("はみ出し") &&
+    s.overflowMarks.over.rimOver && s.overflowMarks.over.rimLabel.includes("はみ出し") &&
+    s.overflowMarks.over.status.includes("はみ出す設問が1件") &&
+    !s.overflowMarks.back.chipMark && !s.overflowMarks.back.rimOver && s.overflowMarks.back.overChips === 0 &&
+    !s.overflowMarks.back.status.includes("はみ出す設問"),
+    s.overflowMarks);
   check(`${label}: 問題タブから解答用紙タブへ替えると、選んでいる設問の枠のあるページ・位置に出る`,
     s.tabFocus.pager === "2 / 2" && s.tabFocus.activeTab === "解答用紙" && s.tabFocus.rimVisible &&
     s.tabFocus.editorName.includes("ウ"),

@@ -605,10 +605,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
       color = "#8a5a00";
     }
     // 保存は止めないが、解答用紙で枠の外に出る設問があることは、保存のたびに目に入る場所で知らせる
-    const overCount = fields.filter(fieldOverflows).length;
-    if (overCount > 0) {
-      const note = `解答欄からはみ出す設問が${overCount}件あります(設問チップの「!」)。`;
-      text = text ? `${text} ${note}` : note;
+    const overNote = overflowNote();
+    if (overNote) {
+      text = text ? `${text} ${overNote}` : overNote;
       color = "#8a5a00";
     }
     setSaveStatus(text, color);
@@ -624,8 +623,14 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
 
   /** 保存の結果の文に、注意の1行を続ける(結果の文を消さないため) */
   function withCaution(text: string): string {
-    const caution = cautionText();
-    return caution ? `${text} ${caution}` : text;
+    const extras = [cautionText(), overflowNote()].filter(Boolean);
+    return extras.length > 0 ? `${text} ${extras.join(" ")}` : text;
+  }
+
+  /** 解答欄からはみ出す設問があるときの1文。保存は止めないが、保存の結果の文にも続けて消えないようにする */
+  function overflowNote(): string {
+    const count = fields.filter(fieldOverflows).length;
+    return count > 0 ? `解答欄からはみ出す設問が${count}件あります(設問チップの「!」)。` : "";
   }
 
   /** 自動保存の失敗を、幅によらず見える場所に出す。ヘッダの文字は狭い画面では隠れるため(styles.ts) */
@@ -692,6 +697,8 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     return nextEmptyField()?.id ?? null;
   }
 
+  let renderedFieldId: number | null = null;
+
   function renderEditor(): void {
     editor?.destroy();
     editorBody.innerHTML = "";
@@ -722,6 +729,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
         const base = baseValues.get(target.raw.id);
         if (base) baseValues.set(target.raw.id, { ...base, fontSize: target.fontSize, lineHeight: target.lineHeight });
         viewer.refreshRims();
+        // マス目で文字サイズ・改行が変わると、はみ出しの有無も変わりうる(入力が無くてもチップと状態表示を合わせる)
+        strip.refresh();
+        if (!saving) refreshSaveState();
       },
       onChange: (changed) => {
         // エディタは複製を編集するので、変更を元の配列へ書き戻す
@@ -738,8 +748,10 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
       },
     });
     editorBody.appendChild(editor.element);
-    // 前の設問のスクロール位置を引きずらない。設問名とプレビューが先頭から見える状態で始める
-    editorBody.scrollTop = 0;
+    // 別の設問に替わったときだけ、前の設問のスクロール位置を引きずらない(設問名とプレビューが先頭から見える)。
+    // 復元・元に戻すで同じ設問を描き直すときは、いま見ている位置を保つ
+    if (renderedFieldId !== field.raw.id) editorBody.scrollTop = 0;
+    renderedFieldId = field.raw.id;
   }
 
   interface FocusOptions {
