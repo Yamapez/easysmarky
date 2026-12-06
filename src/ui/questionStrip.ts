@@ -2,6 +2,10 @@ export interface StripItem {
   id: number;
   page: number;
   label: string;
+  /** 同じ大問・小問が続くあいだ見出しに出す前置き(例「問1 (1)」)。無ければ見出しは出さない */
+  group?: string;
+  /** チップに表示する短い名前(例「ア」)。無ければ label。label は読み上げ・ツールチップに使う */
+  short?: string;
   /** easysmarkyでは編集できない設問。選べるが入力欄は出ない */
   locked: boolean;
 }
@@ -9,6 +13,8 @@ export interface StripItem {
 export interface QuestionStripOptions {
   items: StripItem[];
   isFilled: (fieldId: number) => boolean;
+  /** 入力が解答欄からはみ出している設問(保存は止めない。チップに印を付けて知らせる) */
+  isOver?: (fieldId: number) => boolean;
   onSelect: (fieldId: number) => void;
 }
 
@@ -31,25 +37,49 @@ export function createQuestionStrip(opts: QuestionStripOptions): QuestionStripHa
   let activeId: number | null = null;
 
   let lastPage: number | null = null;
+  let lastGroup: string | null = null;
   for (const item of opts.items) {
-    if (item.page !== lastPage) {
+    const newPage = item.page !== lastPage;
+    if (newPage) {
       const pageLabel = document.createElement("span");
       pageLabel.className = "es-strip-page";
       pageLabel.textContent = `${item.page}ページ`;
       el.appendChild(pageLabel);
       lastPage = item.page;
     }
+    // 前置きが変わったとき(ページが変わったときも)だけ見出しを出す。チップは違う部分だけにする
+    const group = item.group ?? "";
+    if (group && (newPage || group !== lastGroup)) {
+      const groupLabel = document.createElement("span");
+      groupLabel.className = "es-strip-group";
+      groupLabel.textContent = group;
+      el.appendChild(groupLabel);
+    }
+    lastGroup = group;
 
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "es-strip-chip";
     chip.dataset.fieldId = String(item.id);
+    const fullName = item.locked ? `${item.label}(編集不可)` : item.label;
+    chip.dataset.fullName = fullName;
+    chip.title = fullName;
+    chip.setAttribute("aria-label", fullName);
     const dot = document.createElement("span");
     dot.className = "es-strip-dot";
     chip.appendChild(dot);
     const label = document.createElement("span");
-    label.textContent = item.locked ? `${item.label} 編集不可` : item.label;
+    // 編集不可は、灰色と四角のドットで区別できる。表示は短く、名前(読み上げ)には残す
+    label.textContent = item.short ?? item.label;
     chip.appendChild(label);
+    const over = document.createElement("span");
+    over.className = "es-strip-over";
+    over.textContent = "!";
+    over.title = "解答欄からはみ出しています";
+    over.setAttribute("role", "img");
+    over.setAttribute("aria-label", "解答欄からはみ出しています");
+    over.hidden = true;
+    chip.appendChild(over);
     chip.addEventListener("click", () => opts.onSelect(item.id));
     el.appendChild(chip);
     chips.set(item.id, chip);
@@ -65,6 +95,12 @@ export function createQuestionStrip(opts: QuestionStripOptions): QuestionStripHa
       chip.classList.toggle("active", item.id === activeId);
       dot.classList.toggle("locked", item.locked);
       dot.classList.toggle("filled", filled && !item.locked);
+      const isOver = !item.locked && !!opts.isOver?.(item.id);
+      chip.classList.toggle("over", isOver);
+      (chip.querySelector(".es-strip-over") as HTMLElement).hidden = !isOver;
+      // aria-label は中身より優先されるので、はみ出しの印は名前にも含める
+      const full = chip.dataset.fullName ?? "";
+      chip.setAttribute("aria-label", isOver ? `${full}(解答欄からはみ出しています)` : full);
     }
   }
 

@@ -216,6 +216,14 @@ function assertAll(label, r, viewportWidth) {
   check(`${label}: 設問ストリップに全設問が並ぶ`, s.initial.stripChips === 7, s.initial.stripChips);
   check(`${label}: 最初の設問が開いている`, s.initial.editorName.includes("問1"), s.initial.editorName);
   check(`${label}: 進捗が入力済み数を表す`, s.initial.progress === "入力済み 3/5", s.initial.progress);
+  check(`${label}: チップは違う部分だけを出し、共通の前置きは見出しに出す。名前は省略しない`,
+    s.initial.stripFirstChip.text === "ア" && s.initial.stripFirstChip.aria === "問1 (1) ア" &&
+    s.initial.stripFirstChip.lockedText === "エ" && s.initial.stripFirstChip.lockedAria === "問1 (1) エ(編集不可)" &&
+    s.initial.stripFirstChip.groups.join("|") === "問1 (1)|問1 (1)",
+    s.initial.stripFirstChip);
+  check(`${label}: 進捗の数字は${isMobile ? "スマホ幅でも出し、「入力済み」の語だけ畳む" : "「入力済み」の語つきで出す"}`,
+    s.initial.progressVisible.countShown && s.initial.progressVisible.wordShown === !isMobile,
+    s.initial.progressVisible);
 
   // --- 解答欄オーバーレイ(rim座標は解答用紙のものなので問題ページには出さない) ---
   check(`${label}: 問題ページには解答欄の枠を出さない`, s.initial.rimCount === 0, s.initial.rimCount);
@@ -338,6 +346,17 @@ function assertAll(label, r, viewportWidth) {
   check(`${label}: 枠がページごとの用紙サイズで置かれる`,
     s.stripNav.firstRimStyle?.left === "0%" && s.stripNav.firstRimStyle?.width === "95%",
     s.stripNav.firstRimStyle);
+  check(`${label}: はみ出す入力は、チップの「!」・枠の印・保存バーの件数で知らせ、収まれば消える`,
+    s.overflowMarks.over.chipMark && s.overflowMarks.over.chipAria.includes("はみ出し") &&
+    s.overflowMarks.over.rimOver && s.overflowMarks.over.rimLabel.includes("はみ出し") &&
+    s.overflowMarks.over.status.includes("はみ出す設問が1件") &&
+    !s.overflowMarks.back.chipMark && !s.overflowMarks.back.rimOver && s.overflowMarks.back.overChips === 0 &&
+    !s.overflowMarks.back.status.includes("はみ出す設問"),
+    s.overflowMarks);
+  check(`${label}: 問題タブから解答用紙タブへ替えると、選んでいる設問の枠のあるページ・位置に出る`,
+    s.tabFocus.pager === "2 / 2" && s.tabFocus.activeTab === "解答用紙" && s.tabFocus.rimVisible &&
+    s.tabFocus.editorName.includes("ウ"),
+    s.tabFocus);
   // 問題ページは別の座標系(question_image_size)・別解像度(1.5倍)。
   //   992x192 → 画像ピクセルで 1488x288
   check(`${label}: 問題プレビューは問題ページ自身の座標系・解像度で切り出す`,

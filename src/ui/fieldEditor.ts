@@ -99,6 +99,28 @@ function charCount(text: string): number {
   return [...text.replace(/\r\n|\r|\n/g, "")].length;
 }
 
+/** 入力したテキストが解答欄(rim)に収まらないか。保存時と同じ計測式・同じ本文(マス目に合わせた改行を含む)で測る */
+export function fieldOverflows(field: EditableField): boolean {
+  // 記号問題(選択式)は保存時に中央へ置き直され、入力欄にもはみ出しの表示が無い。テキスト設問だけ見る
+  if (!isEditableField(field) || !field.isEditableText || !field.text.trim()) return false;
+  // 入力のたびに全設問・複数の表示から呼ばれる。入力が同じなら計測し直さない
+  const rim = field.raw.rim;
+  const signature = [field.text, field.fontSize, field.lineHeight, field.direction, field.gridPerLine, rim.join(",")].join("\u0000");
+  const cached = overflowCache.get(field.raw.id);
+  if (cached && cached.signature === signature) return cached.over;
+  const size = measureText({
+    text: renderedText(field),
+    fontSize: field.fontSize,
+    lineHeight: field.lineHeight,
+    direction: field.direction as typeof Direction.Horizon,
+  });
+  const over = size.width > rim[2] || size.height > rim[3];
+  overflowCache.set(field.raw.id, { signature, over });
+  return over;
+}
+
+const overflowCache = new Map<number, { signature: string; over: boolean }>();
+
 export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   const { cutMargin } = opts;
   const field: EditableField = { ...opts.field };
@@ -523,14 +545,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       fitWarning.style.display = "none";
       return;
     }
-    // 保存と同じ本文(マス目に合わせた改行を含む)で測る
-    const size = measureText({
-      text: renderedText(field),
-      fontSize: field.fontSize,
-      lineHeight: field.lineHeight,
-      direction: field.direction as typeof Direction.Horizon,
-    });
-    const over = size.width > field.raw.rim[2] || size.height > field.raw.rim[3];
+    const over = fieldOverflows(field);
     fitEl.textContent = over ? `${count}字 ／ 解答欄からはみ出します` : `${count}字 ／ 収まります`;
     fitEl.classList.toggle("over", over);
     fitWarning.style.display = over ? "block" : "none";
