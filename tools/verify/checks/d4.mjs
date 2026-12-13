@@ -431,4 +431,71 @@ export async function run(ctx) {
   const errH4 = await errorText();
   check("D4 設定で許可済みなのに止まったときは、設定でなく開き直しを案内する",
     errH4.includes("開き直") && !errH4.includes("設定"), errH4);
+
+  // ================================================================ I. ご意見・不具合の報告(診断ログの事前入力とスクショ)
+  const feedbackHref = () => ev(`${sel(".es-settings-feedback a")}?.href ?? null`);
+  await openFresh("d4");
+  await openSheet();
+  await clickSave(); // save:start / save:ok を記録に残す
+  await ev(`window.__esFail.saveNetwork = true, true`);
+  await clickSave(); // 通信の失敗(api:fail)も残す
+  await openSettings();
+  const href = (await feedbackHref()) ?? "";
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(href);
+    } catch {
+      return href;
+    }
+  })();
+  check("D4 設定にフォームへのリンクが出て、診断情報(版・種類・記録)が事前入力される",
+    href.startsWith("https://forms.example.test/viewform?") && href.includes("entry.1234567=") &&
+      decoded.includes("版: ") && decoded.includes("種類: bookmarklet") && decoded.includes("save:ok"),
+    decoded.slice(0, 400));
+  check("D4 診断情報に、答え・生徒コード・回の ID が入らない",
+    !decoded.includes("既存の下書きテキスト") && !decoded.includes("2025HF249") && !decoded.includes("1001"),
+    decoded.slice(0, 600));
+  check("D4 診断情報はエンコード後 1500字ほどに収まる", href.length < 1800, href.length);
+
+  // スクショ: 押したときだけ部品を読み込み、プレビューに PNG が出る。答えは既定で伏せる
+  const hadCaptureBefore = await ev(`typeof window.__easysmarkyCapture`);
+  await clickButton("スクショを撮る");
+  const shotOk = await until(`${sel(".es-capture img")}?.src?.startsWith("data:image/png")`, 15000);
+  check("D4 「スクショを撮る」で、部品を読み込み、プレビューに PNG が出る",
+    hadCaptureBefore === "undefined" && shotOk, { before: hadCaptureBefore, shotOk });
+  check("D4 スクショの「答えと用紙の画像を伏せる」は既定でオン、設定ダイアログは閉じている",
+    (await ev(`${sel(".es-capture input[type=checkbox]")}?.checked ?? null`)) === true && (await settingsOpen()) === false,
+    { checked: await ev(`${sel(".es-capture input[type=checkbox]")}?.checked ?? null`), open: await settingsOpen() });
+
+  // 撮った画像の中身: 空(1色)ではないこと。目で確かめられるよう out/ にも保存する
+  const shotSrc = (await ev(`${sel(".es-capture img")}?.src ?? ""`)) ?? "";
+  const colors = await ev(`new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = Math.min(im.naturalWidth, 400);
+      c.height = Math.min(im.naturalHeight, 300);
+      const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const set = new Set();
+      for (let i = 0; i < d.length; i += 4) set.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+      resolve(set.size);
+    };
+    im.onerror = () => resolve(-1);
+    im.src = ${JSON.stringify(shotSrc)};
+  })`);
+  check("D4 撮ったスクショは1色ではない(画面の中身が写っている)", typeof colors === "number" && colors > 8, colors);
+  {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(new URL("../out/capture-hidden.png", import.meta.url), Buffer.from(shotSrc.split(",")[1] ?? "", "base64"));
+  }
+
+  // 配布物の分け方: 本体にはスクショの部品(html-to-image)を入れない
+  const { readFile } = await import("node:fs/promises");
+  const dist = new URL("../../../dist/", import.meta.url);
+  const iife = await readFile(new URL("easysmarky.iife.js", dist), "utf8");
+  const cap = await readFile(new URL("easysmarky.capture.js", dist), "utf8");
+  check("D4 本体(easysmarky.iife.js)には html-to-image が入らず、別ファイルの部品にだけ入る",
+    !iife.includes("foreignObject") && cap.includes("foreignObject"), { iife: iife.length, capture: cap.length });
 }

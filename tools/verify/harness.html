@@ -15,6 +15,12 @@
 <pre id="es-results">PENDING</pre>
 <div class="filler">背後のページ。オーバーレイ表示中はスクロールしないはず。</div>
 
+<!-- 意見フォームの入口と、スクショの部品の場所(本番は Pages)。配布物のこの2つの差し替え口を使う -->
+<script>
+window.__easysmarkyFeedbackForm = { url: "https://forms.example.test/viewform", entry: "entry.1234567" };
+window.__easysmarkyCaptureUrl = "/dist/easysmarky.capture.js";
+</script>
+
 <!-- シナリオ設定(?scenario=dN で選ばれる)。各ファイルは window.__esScenarios.dN に登録するだけ -->
 <script src="harness-d1.js"></script>
 <script src="harness-d2.js"></script>

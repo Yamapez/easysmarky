@@ -59,11 +59,12 @@ UIは「1設問ずつ集中して入力する」方針で作られている(解�
 
 ## ビルド構成
 
-`npm run build` は vite を3回実行する:
+`npm run build` は vite を4回実行する:
 
 1. 通常モード → `src/main.ts` をエントリに `easysmarky.iife.js`(ブックマークレット版。ロードと同時にオーバーレイを起動/トグル)
 2. `--mode userscript` → `src/userscript.ts` をエントリに `easysmarky.user.js`(右下に常駐ボタンだけ置き、押されたらオーバーレイを開く)
 3. `--mode app` → `src/app.ts` をエントリに `easysmarky.app.js`(Android アプリがページへ差し込む版。常駐ボタンを置き、生徒としてログイン済みなら1回だけ自動で開く。更新トーストは無い)
+4. `--mode capture` → `src/diag/capture.ts` をエントリに `easysmarky.capture.js`(設定の「スクショを撮る」が押されたときだけ読み込む別ファイル。html-to-image を含むので本体には入れない。場所は `__EASYSMARKY_CAPTURE_URL__` = Pages の同じフォルダ。`tools/verify` は `window.__easysmarkyCaptureUrl` で dist を指す)
 
 userscript ビルドでは vite.config.ts 内のカスタムプラグインが minify 後に UserScript バナーを付与する。2回目・3回目は `emptyOutDir: false` で1回目の成果物を残す。常駐ボタンは `src/ui/launcher.ts`(userscript と app が共有)。両エントリとも `window.__easysmarky` にコントローラを置いて二重起動を防ぐ。`bookmarklet/loader.js` はブックマーク登録用ローダーの元コード(圧縮前)。
 
@@ -123,6 +124,7 @@ v0.11.0 で、次の端末側の保存を足した: 「続きから」用の最�
 
 ## 安全上の不変条件(変更禁止)
 
+- **意見フォームへ自動で送るものは、診断ログ(`src/diag/log.ts`)だけ。** 版・配布の種類・端末の大まかな種類・直近の出来事(種別と数値、API のパスの数字・クエリは伏せる)に限り、答えの文字・生徒コード・sheet などの ID・学校の接頭辞・トークンは入れない。記録の関数は文字列を受け取らない(例外は `diagError` で、短く切って数字を伏せる)。ログはメモリ上だけで、永続キーは足さない。フォームは本人が中身を見て送る。スクショは撮るだけで送らず、答えを既定で伏せる。フォームの URL と entry ID は `src/diag/feedback.ts` の定数で、空のあいだは入口を出さない
 - **提出APIは呼ばない。** 自動化するのは下書き保存(`/api/student/digital_report/save`)まで
 - **手書き・画像の解答(`answer_images` / `base64_canvas`)が1つでも含まれるシートは、既定で保存をブロックする**(`model/toParam.ts` の `checkSaveGuard`)。GET APIが画像バイナリを再取得可能な形で返すか実機で未確認のため、データ消失防止の安全策。
   - 例外は、利用者が**ヘッダの「設定」で明示的に許可したときだけ**(`prefs.allowBinaryLoss`、既定オフ)。設定の説明に「保存すると消えるおそれ・元に戻せない」を書く。フォームには警告欄も確認ダイアログも出さない。許可は端末共通(`easysmarky:prefs`)に残るので、共有端末では次の人にも効く。

@@ -10,7 +10,7 @@ export const LIST_CSS = `
   margin: 4px 0 12px;
   border: 1px solid #1b7fae;
   border-radius: 8px;
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
   font-family: inherit;
   font-size: 14px;

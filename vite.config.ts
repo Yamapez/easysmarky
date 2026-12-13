@@ -6,6 +6,9 @@ const pkg = JSON.parse(
   readFileSync(resolve(__dirname, "package.json"), "utf-8"),
 ) as { version: string };
 
+// スクショの部品。押されたときだけ読み込む別ファイル(本体には入れない)
+const CAPTURE_URL = "https://yamapez.github.io/easysmarky/easysmarky.capture.js";
+
 const USERSCRIPT_URL = "https://yamapez.github.io/easysmarky/easysmarky.user.js";
 
 const USERSCRIPT_BANNER = `// ==UserScript==
@@ -40,16 +43,27 @@ export default defineConfig(({ mode }) => {
   const isUserscript = mode === "userscript";
   // Android アプリ(android/)がページへ差し込む版。Pages から配り、APK にも写しを同梱する
   const isApp = mode === "app";
-  const entry = isUserscript ? "src/userscript.ts" : isApp ? "src/app.ts" : "src/main.ts";
+  // スクショの部品(src/diag/capture.ts)。html-to-image を含むので別ファイルにする
+  const isCapture = mode === "capture";
+  const entry = isUserscript
+    ? "src/userscript.ts"
+    : isApp
+      ? "src/app.ts"
+      : isCapture
+        ? "src/diag/capture.ts"
+        : "src/main.ts";
   const fileName = isUserscript
     ? "easysmarky.user.js"
     : isApp
       ? "easysmarky.app.js"
-      : "easysmarky.iife.js";
+      : isCapture
+        ? "easysmarky.capture.js"
+        : "easysmarky.iife.js";
   return {
     plugins: isUserscript ? [userscriptBanner()] : [],
     define: {
       __EASYSMARKY_VERSION__: JSON.stringify(pkg.version),
+      __EASYSMARKY_CAPTURE_URL__: JSON.stringify(CAPTURE_URL),
     },
     build: {
       lib: {
@@ -59,8 +73,8 @@ export default defineConfig(({ mode }) => {
         fileName: () => fileName,
       },
       outDir: "dist",
-      // userscript・app ビルドは iife ビルドの後に走るので dist を消さない
-      emptyOutDir: !isUserscript && !isApp,
+      // userscript・app・capture ビルドは iife ビルドの後に走るので dist を消さない
+      emptyOutDir: !isUserscript && !isApp && !isCapture,
       cssCodeSplit: false,
       minify: true,
     },

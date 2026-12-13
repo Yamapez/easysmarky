@@ -1,3 +1,4 @@
+import { diag } from "../diag/log";
 import { ApiError, describeApiError, type ApiErrorKind } from "../api/client";
 import { fetchDigitalReport, saveDigitalReport } from "../api/endpoints";
 import type { DigitalReportQuery, DigitalReportResponse, SaveErrorResponse } from "../api/types";
@@ -88,6 +89,28 @@ export interface SaveDraftResult {
  * 3. 送信し、保存後にサーバーへ再取得して自分が送ったテキストが反映されているかを照合する
  */
 export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResult> {
+  diag("save:start");
+  let result: SaveDraftResult;
+  try {
+    result = await saveDraftInner(params);
+  } catch (err) {
+    // 想定外の例外でも、記録が save:start で途切れないようにする
+    diag("save:fail");
+    throw err;
+  }
+  diag(
+    result.ok
+      ? "save:ok"
+      : result.conflictFieldIds || result.binaryGrownFieldIds
+        ? "save:conflict"
+        : result.blockedReason
+          ? "save:blocked"
+          : "save:fail",
+  );
+  return result;
+}
+
+async function saveDraftInner(params: SaveDraftParams): Promise<SaveDraftResult> {
   const guard = checkSaveGuard(params.fields, { allowBinaryLoss: params.allowBinaryLoss });
   if (guard.blocked) {
     return { ok: false, blockedReason: guard.reason };

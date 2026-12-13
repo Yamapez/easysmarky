@@ -6,10 +6,13 @@ import {
   createOverlay,
   type EasySmarkyController,
 } from "./ui/overlay";
+import { setDiagSource } from "./diag/log";
 import { checkForUpdate } from "./update/checkForUpdate";
 import { showUpdateToast } from "./update/toast";
 import { dismissVersion } from "./storage/updateState";
 import { addLauncher } from "./ui/launcher";
+
+setDiagSource("userscript");
 
 declare global {
   interface Window {

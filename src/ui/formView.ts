@@ -178,15 +178,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   progressWrap.className = "es-progress";
   const progressCount = document.createElement("span");
   progressCount.className = "es-progress-count";
-  const progressBar = document.createElement("div");
-  progressBar.className = "es-progress-bar";
-  const progressFill = document.createElement("div");
-  progressFill.className = "es-progress-fill";
-  progressBar.appendChild(progressFill);
   const autosaveEl = document.createElement("span");
   autosaveEl.className = "es-autosave";
   progressWrap.appendChild(progressCount);
-  progressWrap.appendChild(progressBar);
   progressWrap.appendChild(autosaveEl);
   opts.header.setStatus(progressWrap);
 
@@ -227,27 +221,13 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   // --- 設問ヘッダ ---
   const editorHead = document.createElement("div");
   editorHead.className = "es-editor-head";
-  const prevBtn = document.createElement("button");
-  prevBtn.type = "button";
-  prevBtn.className = "es-editor-nav pc-only";
-  prevBtn.textContent = "◀";
-  prevBtn.setAttribute("aria-label", "前の設問");
   const titleWrap = document.createElement("div");
   titleWrap.className = "es-editor-title";
   const nameEl = document.createElement("div");
   nameEl.className = "es-editor-name";
-  const metaEl = document.createElement("div");
-  metaEl.className = "es-editor-meta";
   titleWrap.appendChild(nameEl);
-  titleWrap.appendChild(metaEl);
-  const nextFieldBtn = document.createElement("button");
-  nextFieldBtn.type = "button";
-  nextFieldBtn.className = "es-editor-nav primary pc-only";
-  nextFieldBtn.textContent = "▶";
-  nextFieldBtn.setAttribute("aria-label", "次の設問");
-  editorHead.appendChild(prevBtn);
+  // 前後の設問へは、設問ストリップ・「次の未入力へ」・キーボード(Shift+↵、⌘←→)で移る。◀▶ は置かない
   editorHead.appendChild(titleWrap);
-  editorHead.appendChild(nextFieldBtn);
   formPane.appendChild(editorHead);
 
   const editorBody = document.createElement("div");
@@ -259,11 +239,6 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   saveBar.className = "es-savebar";
   const saveRow = document.createElement("div");
   saveRow.className = "es-savebar-row";
-  const mobilePrevBtn = document.createElement("button");
-  mobilePrevBtn.type = "button";
-  mobilePrevBtn.className = "es-editor-nav";
-  mobilePrevBtn.textContent = "◀";
-  mobilePrevBtn.setAttribute("aria-label", "前の設問");
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
   saveBtn.className = "es-save-btn";
@@ -272,15 +247,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   nextEmptyBtn.type = "button";
   nextEmptyBtn.className = "es-next-btn";
   nextEmptyBtn.textContent = "次の未入力へ";
-  const mobileNextBtn = document.createElement("button");
-  mobileNextBtn.type = "button";
-  mobileNextBtn.className = "es-editor-nav primary";
-  mobileNextBtn.textContent = "▶";
-  mobileNextBtn.setAttribute("aria-label", "次の設問");
-  saveRow.appendChild(mobilePrevBtn);
-  saveRow.appendChild(saveBtn);
+  // 解くことが目的なので、進む操作(次の未入力へ)を主ボタンにし、保存は副ボタンにする。見た目の順と Tab 順をそろえる
   saveRow.appendChild(nextEmptyBtn);
-  saveRow.appendChild(mobileNextBtn);
+  saveRow.appendChild(saveBtn);
   saveBar.appendChild(saveRow);
   const statusEl = document.createElement("div");
   statusEl.className = "es-save-status";
@@ -559,9 +528,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     word.className = "es-progress-word";
     word.textContent = "入力済み ";
     progressCount.append(word, `${filled}/${editableCount}`);
-    progressFill.style.width = editableCount > 0 ? `${(filled / editableCount) * 100}%` : "0";
     const allFilled = editableCount > 0 && filled >= editableCount;
-    progressFill.classList.toggle("done", allFilled);
+    // 棒は出さず、全部入ったら数字の色で知らせる
+    progressCount.classList.toggle("done", allFilled);
     // 全部入れ終わったら、次にやること(保存して、提出は公式画面で)を案内する
     saveNote.textContent = allFilled
       ? "全設問の入力が済みました。下書き保存したら、提出は公式のSmarky画面から行ってください。"
@@ -572,6 +541,8 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
 
     const noEmpty = nextEmptyId() === null;
     nextEmptyBtn.disabled = noEmpty;
+    // 未入力が無くなったら、次にやることは保存。保存を主ボタンにする
+    saveBar.classList.toggle("save-first", noEmpty);
   }
 
   /** 編集が入ったことを記録する。保存バーの表示は保存中でなければ直ちに更新する */
@@ -664,18 +635,9 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     const field = focusId != null ? fieldById.get(focusId) : undefined;
     if (!field) {
       nameEl.textContent = "";
-      metaEl.textContent = "";
       return;
     }
-    const position = fields.findIndex((f) => f.raw.id === field.raw.id) + 1;
     nameEl.textContent = fieldLabel(field);
-    metaEl.textContent = `設問 ${position} / ${fields.length} ・ ${field.raw.page}ページ`;
-    const first = findStepTarget(-1) == null;
-    const last = findStepTarget(1) == null;
-    prevBtn.disabled = first;
-    mobilePrevBtn.disabled = first;
-    nextFieldBtn.disabled = last;
-    mobileNextBtn.disabled = last;
   }
 
   // ---------------------------------------------------------------- 設問の切替
@@ -1019,7 +981,7 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
     hint.className = "es-hint";
     const hintText = document.createElement("div");
     hintText.textContent =
-      "解答欄(枠)をタップすると入力を始められます。下の設問チップや ◀ ▶ で、ほかの設問へ移動できます。" +
+      "解答欄(枠)をタップすると入力を始められます。下の設問チップや「次の未入力へ」で、ほかの設問へ移動できます。" +
       "スマホでは2本指のピンチで解答用紙を拡大・縮小でき、「読む」で全画面表示にできます。";
     const dismissBtn = document.createElement("button");
     dismissBtn.type = "button";
@@ -1242,11 +1204,6 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
   };
 
   // ---------------------------------------------------------------- 操作
-  prevBtn.addEventListener("click", () => stepField(-1));
-  nextFieldBtn.addEventListener("click", () => stepField(1));
-  mobilePrevBtn.addEventListener("click", () => stepField(-1));
-  mobileNextBtn.addEventListener("click", () => stepField(1));
-
   function goToNextEmpty(): void {
     const next = nextEmptyField();
     if (!next) {

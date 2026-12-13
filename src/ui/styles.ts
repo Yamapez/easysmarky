@@ -54,7 +54,7 @@ const BASE_CSS = `
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border-bottom: 2px solid #2196c9;
+  border-bottom: 2px solid #1767A0;
   background: #fff;
 }
 .es-header-main {
@@ -66,7 +66,7 @@ const BASE_CSS = `
 .es-header-back {
   border: none;
   background: transparent;
-  color: #2196c9;
+  color: #1767A0;
   font-size: 14px;
   min-height: 40px;
   padding: 0;
@@ -82,7 +82,7 @@ const BASE_CSS = `
 }
 .es-header-sub {
   font-size: 12px;
-  color: #8b959b;
+  color: #4A5860;
   white-space: nowrap;
 }
 .es-header-right {
@@ -97,9 +97,9 @@ const BASE_CSS = `
   gap: 8px;
 }
 .es-header-btn {
-  border: 1px solid #2196c9;
+  border: 1px solid #1767A0;
   background: #fff;
-  color: #2196c9;
+  color: #1767A0;
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 14px;
@@ -126,10 +126,13 @@ const BASE_CSS = `
   gap: 8px;
 }
 .es-progress-count {
-  font-size: 12px;
-  color: #5b6770;
+  font-size: 13px;
+  font-weight: bold;
+  color: #3d4a52;
   white-space: nowrap;
 }
+/* 進み具合の棒は出さない。全部入ったら数字の色で知らせる */
+.es-progress-count.done { color: #2e7d32; }
 .es-progress-bar {
   display: block;
   flex: 0 0 auto;
@@ -143,14 +146,16 @@ const BASE_CSS = `
   display: block;
   height: 100%;
   width: 0;
-  background: #2196c9;
+  background: #1767A0;
 }
 .es-progress-fill.done { background: #4caf50; }
 .es-autosave {
   font-size: 12px;
-  color: #7a848a;
+  color: #4A5860;
   white-space: nowrap;
 }
+/* 書けているときは出さない(失敗は下のお知らせでも出る)。文字は DOM に残す */
+.es-autosave:not(.failed) { display: none; }
 
 /* ===== 一覧 ===== */
 .es-list-note {
@@ -164,7 +169,7 @@ const BASE_CSS = `
 .es-list-note .es-list-note-sub {
   margin-left: auto;
   font-size: 12px;
-  color: #8b959b;
+  color: #4A5860;
 }
 .es-list-heading {
   font-weight: bold;
@@ -188,7 +193,7 @@ const BASE_CSS = `
   min-height: 44px;
 }
 .es-list-item.current {
-  border-color: #2196c9;
+  border-color: #1767A0;
   background: #eaf6fb;
 }
 .es-list-item:active { background: #eef7fb; }
@@ -216,7 +221,7 @@ const BASE_CSS = `
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 10px;
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
   white-space: nowrap;
 }
@@ -291,7 +296,7 @@ const BASE_CSS = `
 .es-settings-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .es-settings-actions button {
   border: none;
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
   border-radius: 6px;
   padding: 8px 16px;
@@ -324,7 +329,7 @@ const BASE_CSS = `
   margin-right: 8px;
   vertical-align: -4px;
   border: 3px solid #cfe3ec;
-  border-top-color: #2196c9;
+  border-top-color: #1767A0;
   border-radius: 50%;
   animation: es-spin .8s linear infinite;
 }
@@ -420,29 +425,9 @@ const BASE_CSS = `
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: #2196c9;
+  background: #1767A0;
   margin-right: 6px;
 }
-.es-editor-meta {
-  font-size: 12px;
-  color: #8b959b;
-  white-space: nowrap;
-}
-.es-editor-nav {
-  border: 1px solid #ccc;
-  background: #fff;
-  color: #333;
-  border-radius: 6px;
-  min-width: 44px;
-  min-height: 40px;
-  font-size: 14px;
-  font-family: inherit;
-}
-.es-editor-nav.primary {
-  border-color: #2196c9;
-  color: #2196c9;
-}
-.es-editor-nav:disabled { color: #bbb; background: #f5f5f5; }
 .es-editor-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -457,17 +442,12 @@ const BASE_CSS = `
   gap: 8px;
   margin-bottom: 6px;
   font-size: 12px;
-  color: #7a848a;
-}
-.es-preview-head .es-preview-note {
-  margin-left: auto;
-  font-size: 11px;
-  color: #98a3aa;
+  color: #4A5860;
 }
 /* 左のビューアで選択中の枠(.es-rim.active)と同じ見た目にして、対応関係を目で追えるようにする */
 .es-preview-chip {
   display: inline-block;
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
   font-size: 11px;
   font-weight: bold;
@@ -491,7 +471,7 @@ const BASE_CSS = `
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  border: 2px solid rgba(33, 150, 201, .55);
+  border: 2px solid rgba(23, 103, 160, .55);
   background: #f5f5f5;
 }
 /* 幅も高さも updatePreview()(src/ui/fieldEditor.ts)が JS で決める。
@@ -516,7 +496,7 @@ const BASE_CSS = `
 .es-rim-guide {
   position: absolute;
   pointer-events: none;
-  border: 1px dashed #2196c9;
+  border: 1px dashed #1767A0;
   box-sizing: border-box;
 }
 /* 問題プレビュー(解答欄の横に置く「目安」の切り出し画像)は、狭い画面では出さない */
@@ -525,7 +505,7 @@ const BASE_CSS = `
 }
 .es-question-preview-head {
   font-size: 12px;
-  color: #7a848a;
+  color: #4A5860;
   margin-bottom: 6px;
 }
 .es-crop-question {
@@ -564,7 +544,7 @@ const BASE_CSS = `
 }
 .es-direction-toggle button + button { border-left: 1px solid #bbb; }
 .es-direction-toggle button.active {
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
 }
 /* 選択式の選択肢一覧。書字方向トグルと同じ面を、縦に並べて選ぶ(1行に入らない長い選択肢も折り返す) */
@@ -587,12 +567,12 @@ const BASE_CSS = `
   cursor: pointer;
 }
 .es-choice-btn.active {
-  background: #2196c9;
-  border-color: #2196c9;
+  background: #1767A0;
+  border-color: #1767A0;
   color: #fff;
 }
 .es-choice-btn:focus-visible {
-  outline: 2px solid #2196c9;
+  outline: 2px solid #1767A0;
   outline-offset: 2px;
 }
 .es-fit {
@@ -616,8 +596,8 @@ const BASE_CSS = `
 }
 .es-textarea:focus {
   outline: none;
-  border-color: #2196c9;
-  box-shadow: 0 0 0 3px rgba(33, 150, 201, .24);
+  border-color: #1767A0;
+  box-shadow: 0 0 0 3px rgba(23, 103, 160, .24);
 }
 /* スマホ専用の操作案内(既定は出さない。スマホ幅の分岐で .es-touch-hints を表示する) */
 .es-touch-hints {
@@ -625,7 +605,7 @@ const BASE_CSS = `
   margin-top: 10px;
   font-size: 12px;
   line-height: 1.5;
-  color: #6b777e;
+  color: #4A5860;
 }
 .es-key-hints {
   display: none;
@@ -634,7 +614,7 @@ const BASE_CSS = `
   gap: 12px;
   margin-top: 10px;
   font-size: 12px;
-  color: #8b959b;
+  color: #4A5860;
 }
 .es-key-hints span {
   display: flex;
@@ -662,7 +642,7 @@ const BASE_CSS = `
 }
 .es-field-locked .es-field-locked-note {
   font-size: 12px;
-  color: #888;
+  color: #4A5860;
   line-height: 1.6;
 }
 
@@ -681,37 +661,43 @@ const BASE_CSS = `
   align-items: center;
   gap: 8px;
 }
+/* 解くことが目的なので、進む操作(次の未入力へ)を主ボタン、保存を副ボタンにする。
+   未入力が無くなったら(.save-first)保存が主ボタンになる */
+.es-next-btn,
 .es-save-btn {
+  min-height: 48px;
+  border-radius: 8px;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.es-next-btn,
+.es-savebar.save-first .es-save-btn {
   flex: 1 1 auto;
   padding: 14px;
   font-size: 16px;
   font-weight: bold;
   border: none;
-  border-radius: 8px;
-  background: #2196c9;
+  background: #1767A0;
   color: #fff;
-  min-height: 48px;
-  font-family: inherit;
-  white-space: nowrap;
 }
-.es-save-btn:disabled { background: #aac7d3; }
-.es-next-btn {
+.es-save-btn,
+.es-savebar.save-first .es-next-btn {
   flex: 0 0 auto;
   padding: 14px 16px;
   font-size: 14px;
-  border: 1px solid #2196c9;
-  border-radius: 8px;
+  font-weight: bold;
+  border: 1px solid #1767A0;
   background: #fff;
-  color: #2196c9;
-  min-height: 48px;
-  font-family: inherit;
-  white-space: nowrap;
+  color: #1767A0;
 }
-.es-next-btn:disabled { border-color: #cfd6da; color: #b9c2c7; }
+.es-next-btn:disabled { background: #aac7d3; color: #fff; }
+.es-save-btn:disabled,
+.es-savebar.save-first .es-next-btn:disabled { background: #fff; border-color: #cfd6da; color: #b9c2c7; }
+.es-savebar.save-first .es-save-btn:disabled { background: #aac7d3; border: none; color: #fff; }
 .es-save-status {
   font-size: 13px;
   text-align: center;
-  color: #7a848a;
+  color: #4A5860;
 }
 .es-save-actions {
   display: flex;
@@ -732,14 +718,16 @@ const BASE_CSS = `
 .es-save-note {
   font-size: 12px;
   text-align: center;
-  color: #7a848a;
+  color: #4A5860;
 }
+/* 「提出は公式画面から」は、全設問が入ったときだけ出す(いつも出すと読まれなくなる) */
+.es-save-note:not(.all-filled) { display: none; }
 
 /* ===== キーボード操作の見え方・初回ヒント ===== */
 /* 入力欄(textarea)は枠の代わりに box-shadow でフォーカスを示すので、ここではボタンとチップだけ */
 button:focus-visible,
 .es-strip-chip:focus-visible {
-  outline: 3px solid #2196c9;
+  outline: 3px solid #1767A0;
   outline-offset: 2px;
 }
 .es-hint {
@@ -762,10 +750,10 @@ button:focus-visible,
   flex: 0 0 auto;
   padding: 6px 12px;
   font-size: 13px;
-  border: 1px solid #2196c9;
+  border: 1px solid #1767A0;
   border-radius: 6px;
   background: #fff;
-  color: #2196c9;
+  color: #1767A0;
   min-height: 32px;
   font-family: inherit;
 }
@@ -785,7 +773,7 @@ button:focus-visible,
 .es-strip-page {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #7a848a;
+  color: #4A5860;
   white-space: nowrap;
   margin: 0 4px;
 }
@@ -813,13 +801,13 @@ button:focus-visible,
   white-space: nowrap;
 }
 .es-strip-chip.active {
-  border-color: #2196c9;
+  border-color: #1767A0;
   background: #eaf6fb;
   font-weight: bold;
 }
 .es-strip-chip.locked {
   background: #f2f4f5;
-  color: #8b959b;
+  color: #4A5860;
 }
 .es-strip-chip.over { border-color: #c77700; }
 .es-strip-over {
@@ -885,8 +873,8 @@ button:focus-visible,
   margin-right: auto;
 }
 .es-viewer-tabs button.active {
-  background: #2196c9;
-  border-color: #2196c9;
+  background: #1767A0;
+  border-color: #1767A0;
   color: #fff;
   font-weight: bold;
 }
@@ -951,9 +939,9 @@ button:focus-visible,
 .es-rim.active {
   border-width: 3px;
   border-style: solid;
-  border-color: #2196c9;
-  background: rgba(33, 150, 201, .16);
-  box-shadow: 0 0 0 4px rgba(33, 150, 201, .28);
+  border-color: #1767A0;
+  background: rgba(23, 103, 160, .16);
+  box-shadow: 0 0 0 4px rgba(23, 103, 160, .28);
   animation: es-rim-flash .6s ease-out;
 }
 .es-rim.locked {
@@ -974,7 +962,7 @@ button:focus-visible,
   opacity: .45;
 }
 @keyframes es-rim-flash {
-  from { box-shadow: 0 0 0 14px rgba(33, 150, 201, .45); }
+  from { box-shadow: 0 0 0 14px rgba(23, 103, 160, .45); }
 }
 .es-rim-label {
   position: absolute;
@@ -992,7 +980,7 @@ button:focus-visible,
 .es-rim.filled .es-rim-label { background: #4caf50; }
 .es-rim.over:not(.active) { border-color: #c77700; border-style: dashed; }
 .es-rim.over:not(.active) .es-rim-label { background: #c77700; }
-.es-rim.active .es-rim-label { background: #2196c9; }
+.es-rim.active .es-rim-label { background: #1767A0; }
 /* 表示の可否は renderRims() が .is-on で切り替える。インラインの display に
    していたときはメディアクエリで消せなかった(インラインが CSS に勝つため) */
 .es-viewer-legend {
@@ -1024,7 +1012,7 @@ button:focus-visible,
   border-radius: 2px;
 }
 .es-legend-swatch.filled { background: #4caf50; }
-.es-legend-swatch.active { background: #2196c9; }
+.es-legend-swatch.active { background: #1767A0; }
 .es-legend-swatch.empty { border: 1.5px dashed #9aa6ad; }
 .es-viewer-empty {
   padding: 30px 12px;
@@ -1065,7 +1053,7 @@ button:focus-visible,
 .es-reader-head .es-reader-toggle { margin-right: auto; }
 .es-reader-head .es-reader-toggle[aria-pressed="true"] {
   background: #e3f2fd;
-  border-color: #2196c9;
+  border-color: #1767A0;
   color: #0d47a1;
 }
 
@@ -1082,7 +1070,6 @@ button:focus-visible,
     flex: 1 1 42%;
   }
   .es-form[data-mode] .es-strip { display: flex; }
-  .es-savebar .es-editor-nav { display: none; }
   .es-key-hints { display: flex; }
   .es-field-name { display: none; }
   .es-preview-row {
@@ -1141,17 +1128,14 @@ button:focus-visible,
      (縦横比 0.7 前後)が読める大きさは要る。この上限が当たるのは縦長の
      切り出しだけで、横長(実機の大多数)は先に幅で頭打ちになるため縦の予算は増えない */
   .es-preview-wrap canvas.es-crop { max-height: min(200px, calc(var(--es-vvh, 100vh) * .26)); }
-  .es-editor-nav.pc-only { display: none; }
-  .es-editor-head .es-editor-name { display: none; }
+  /* 設問名は入力欄の上(.es-field-name)に出るので、設問ヘッダは置かない */
+  .es-editor-head { display: none; }
   .es-autosave, .es-progress-word { display: none; }
-  .es-save-note:not(.all-filled) { display: none; }
   .es-progress-bar { width: 52px; }
   .es-header-right { gap: 8px; }
   /* 狭い幅では、右側のボタン(設定・閉じるなど)が画面の外へ切れないよう、ヘッダを折り返す */
   .es-header { flex-wrap: wrap; }
   .es-header-right { flex-wrap: wrap; justify-content: flex-end; }
-  .es-editor-head { padding: 8px 12px; }
-  .es-editor-name { font-size: 15px; }
   .es-editor-body { padding: 10px 12px; }
   .es-savebar { padding: 8px 12px 12px; }
 }

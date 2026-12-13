@@ -2,6 +2,7 @@ package io.github.yamapez.easysmarky;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -9,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
@@ -26,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.core.graphics.Insets;
@@ -41,6 +44,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebRequestError;
+import org.mozilla.geckoview.WebResponse;
 
 import java.util.List;
 
@@ -172,6 +176,29 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** http か https のURL */
+    private static boolean isWeb(String uri) {
+        String scheme = Uri.parse(uri).getScheme();
+        return "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+    }
+
+    /** Smarky のホストの https。ホストは URL の解析結果で見る(文字列の前方一致では誤る) */
+    private static boolean isSmarkyHttps(String uri) {
+        Uri parsed = Uri.parse(uri);
+        return "https".equalsIgnoreCase(parsed.getScheme())
+                && SmarkyUrls.HOST.equalsIgnoreCase(parsed.getHost());
+    }
+
+    /** 端末のブラウザでURLを開く。http/https 以外は開かない */
+    private void openInBrowser(String uri) {
+        if (!isWeb(uri)) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "開けるブラウザがありません", Toast.LENGTH_LONG).show();
+        }
+    }
+
     /**
      * 利用者が渡した Smarky のURLを開く。生徒の画面のURLなら学校の接頭辞を覚え、
      * 次からの起動先(レポートの一覧)にする。それ以外は、渡されたURLをそのまま開く。
@@ -239,16 +266,26 @@ public class MainActivity extends Activity {
         @Override
         public GeckoResult<AllowOrDeny> onLoadRequest(GeckoSession s, LoadRequest request) {
             String uri = request.uri == null ? "" : request.uri;
+            // 新しいウィンドウ(target=_blank)で Smarky 以外へ出るリンクは、端末のブラウザへ渡す
+            if (request.target == TARGET_WINDOW_NEW && isWeb(uri) && !isSmarkyHttps(uri)) {
+                openInBrowser(uri);
+                return GeckoResult.fromValue(AllowOrDeny.DENY);
+            }
             boolean web = uri.startsWith("https://") || uri.startsWith("http://") || uri.startsWith("about:");
             if (web) lastRequestedUrl = uri.startsWith("about:") ? lastRequestedUrl : uri;
             // intent: や market: など、ほかのアプリを起動するリンクは開かない
             return GeckoResult.fromValue(web ? AllowOrDeny.ALLOW : AllowOrDeny.DENY);
         }
 
-        /** 新しいウィンドウ(target=_blank など)は、同じ画面で開く。このアプリにタブは無い */
+        /**
+         * 新しいウィンドウ(target=_blank など)。Smarky の https は同じ画面で開き、
+         * それ以外の http/https は端末のブラウザへ渡す(フォームを開いても Smarky から離れないため)
+         */
         @Override
         public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String uri) {
-            if (uri != null && (uri.startsWith("https://") || uri.startsWith("http://"))) s.loadUri(uri);
+            if (uri == null) return null;
+            if (isSmarkyHttps(uri)) s.loadUri(uri);
+            else if (isWeb(uri)) openInBrowser(uri);
             return null;
         }
 
@@ -293,6 +330,12 @@ public class MainActivity extends Activity {
     }
 
     private final class Content implements GeckoSession.ContentDelegate {
+        /** ページの <a download> など、表示できない応答。PNG の画像だけ端末の Pictures へ保存する */
+        @Override
+        public void onExternalResponse(GeckoSession s, WebResponse response) {
+            Downloads.onExternalResponse(MainActivity.this, response);
+        }
+
         /** ページを描いているプロセスが落ちた・OSに止められた。開き直して同じページを読み込む */
         @Override
         public void onCrash(GeckoSession s) {

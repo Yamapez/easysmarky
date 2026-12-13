@@ -152,12 +152,8 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   previewChip.textContent = fieldShortLabel(field);
   const previewLabel = document.createElement("span");
   previewLabel.textContent = "の解答欄";
-  const previewNote = document.createElement("span");
-  previewNote.className = "es-preview-note";
-  previewNote.textContent = "枠の内側が解答欄";
   previewHead.appendChild(previewChip);
   previewHead.appendChild(previewLabel);
-  previewHead.appendChild(previewNote);
   el.appendChild(previewHead);
 
   const previewRow = document.createElement("div");
@@ -451,11 +447,8 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
     choiceHints.innerHTML =
       "<span><kbd>←</kbd><kbd>→</kbd>選択肢を移動</span>" +
       `<span><kbd>Shift</kbd>+<kbd>↵</kbd>次の設問</span>` +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>←</kbd><kbd>→</kbd>前後の設問</span>` +
       "<span><kbd>Alt</kbd>+<kbd>↵</kbd>次の未入力</span>" +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>↑</kbd><kbd>↓</kbd>ページ送り</span>` +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>` +
-      "<span><kbd>Esc</kbd>閉じる</span>";
+      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>`;
     el.appendChild(choiceHints);
 
     return {
@@ -509,7 +502,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   fitWarning.style.display = "none";
   fitWarning.style.margin = "10px 0 0";
   fitWarning.textContent =
-    "このままでも保存できますが、解答用紙では文字が枠の外にはみ出して表示されます。文字数を減らすか、縦書きに変えるとおさまることがあります。";
+    "枠の外にはみ出します(保存はできます)。縦書きにするとおさまることがあります。";
   el.appendChild(fitWarning);
 
   // スマホ向けの操作案内(PC では CSS で出さない)。ピンチと「読む」を知らせる
@@ -522,13 +515,10 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   const hints = document.createElement("div");
   hints.className = "es-key-hints";
   hints.innerHTML =
+    // 案内はよく使う3つだけ。ほかのキー(前後・ページ送り・横縦・Esc)も従来どおり使える
     `<span><kbd>Shift</kbd>+<kbd>↵</kbd>次の設問</span>` +
-    `<span><kbd>${CMD_LABEL}</kbd>+<kbd>←</kbd><kbd>→</kbd>前後の設問</span>` +
     "<span><kbd>Alt</kbd>+<kbd>↵</kbd>次の未入力</span>" +
-    `<span><kbd>${CMD_LABEL}</kbd>+<kbd>↑</kbd><kbd>↓</kbd>ページ送り</span>` +
-    `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>` +
-    `<span><kbd>${CMD_LABEL}</kbd>+<kbd>D</kbd>横書き・縦書き</span>` +
-    "<span><kbd>Esc</kbd>閉じる</span>";
+    `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>`;
   el.appendChild(hints);
 
   function refreshToggle(): void {
@@ -546,7 +536,8 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       return;
     }
     const over = fieldOverflows(field);
-    fitEl.textContent = over ? `${count}字 ／ 解答欄からはみ出します` : `${count}字 ／ 収まります`;
+    // 収まっているときは字数だけ。はみ出したときだけ言葉を足す
+    fitEl.textContent = over ? `${count}字 ／ はみ出します` : `${count}字`;
     fitEl.classList.toggle("over", over);
     fitWarning.style.display = over ? "block" : "none";
   }

@@ -38,15 +38,17 @@ export function createQuestionStrip(opts: QuestionStripOptions): QuestionStripHa
 
   let lastPage: number | null = null;
   let lastGroup: string | null = null;
+  // ページが1つだけのときは「1ページ」の見出しは要らない
+  const multiPage = new Set(opts.items.map((item) => item.page)).size > 1;
   for (const item of opts.items) {
     const newPage = item.page !== lastPage;
-    if (newPage) {
+    if (newPage && multiPage) {
       const pageLabel = document.createElement("span");
       pageLabel.className = "es-strip-page";
       pageLabel.textContent = `${item.page}ページ`;
       el.appendChild(pageLabel);
-      lastPage = item.page;
     }
+    if (newPage) lastPage = item.page;
     // 前置きが変わったとき(ページが変わったときも)だけ見出しを出す。チップは違う部分だけにする
     const group = item.group ?? "";
     if (group && (newPage || group !== lastGroup)) {

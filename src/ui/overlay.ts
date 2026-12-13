@@ -3,6 +3,7 @@ import { renderSheetPicker, type SelectedSheet } from "./sheetPicker";
 import { renderFormView } from "./formView";
 import { describeApiError } from "../api/client";
 import { installViewportSync, type ViewportSync } from "./viewport";
+import { diag, installDiagHandlers } from "../diag/log";
 import { createSettingsDialog, type SettingsDialog } from "./settingsView";
 
 export interface EasySmarkyController {
@@ -258,6 +259,7 @@ export function createOverlay(options: CreateOverlayOptions = {}): EasySmarkyCon
   }
 
   function showSheetPicker(restoreScrollTop = 0): void {
+    diag("screen:list");
     content.innerHTML = "";
     resetHeader();
     // 一覧は全画面幅だと読みにくいので中央寄せのカラムに収める
@@ -276,6 +278,7 @@ export function createOverlay(options: CreateOverlayOptions = {}): EasySmarkyCon
   }
 
   function showFormView(sheet: SelectedSheet): void {
+    diag("screen:form");
     content.innerHTML = "";
     resetHeader();
     renderFormView(content, { sheet, header, onBack: () => showSheetPicker(listScrollTop) }).catch((err) => {
@@ -286,6 +289,8 @@ export function createOverlay(options: CreateOverlayOptions = {}): EasySmarkyCon
 
   return {
     start(): void {
+      installDiagHandlers();
+      diag("open");
       if (!host) build();
       setVisible(true);
       showSheetPicker();

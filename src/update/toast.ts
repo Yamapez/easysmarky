@@ -53,7 +53,7 @@ export function showUpdateToast(latestVersion: string, onDismiss: () => void): v
   updateLink.target = "_blank";
   updateLink.rel = "noopener";
   updateLink.style.cssText =
-    "border:none;background:#2196c9;color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;text-decoration:none;cursor:pointer;";
+    "border:none;background:#1767A0;color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;text-decoration:none;cursor:pointer;";
   updateLink.addEventListener("click", () => box.remove());
 
   row.appendChild(laterBtn);
