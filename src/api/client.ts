@@ -1,3 +1,5 @@
+import { diagApiFail } from "../diag/log";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -20,6 +22,7 @@ async function fetchOrNetworkError(input: string, init: RequestInit): Promise<Re
   try {
     return await fetch(input, init);
   } catch (e) {
+    diagApiFail(init.method === "POST" ? "POST" : "GET", input, 0);
     throw new NetworkError(e);
   }
 }
@@ -76,7 +79,10 @@ export async function apiGet<T>(path: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
   const body = await parseJsonSafe(res);
-  if (!res.ok) throw new ApiError(res.status, body);
+  if (!res.ok) {
+    diagApiFail("GET", path, res.status);
+    throw new ApiError(res.status, body);
+  }
   return body as T;
 }
 
@@ -87,6 +93,9 @@ export async function apiPostForm<T>(path: string, form: FormData): Promise<T> {
     body: form,
   });
   const body = await parseJsonSafe(res);
-  if (!res.ok) throw new ApiError(res.status, body);
+  if (!res.ok) {
+    diagApiFail("POST", path, res.status);
+    throw new ApiError(res.status, body);
+  }
   return body as T;
 }

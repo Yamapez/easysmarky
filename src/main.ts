@@ -1,4 +1,7 @@
+import { setDiagSource } from "./diag/log";
 import { createOverlay, type EasySmarkyController } from "./ui/overlay";
+
+setDiagSource("bookmarklet");
 
 declare global {
   interface Window {

@@ -1,9 +1,12 @@
 // Android アプリ版エントリ。アプリ(GeckoView)が Smarky のページへ差し込む。
 // 起動ボタンを常駐させ、生徒としてログイン済みなら1回だけ自動で開く。
 // ここから呼ぶ API は /api/current_user(ログイン済みかの確認)だけ。
+import { setDiagSource } from "./diag/log";
 import { createOverlay, type EasySmarkyController } from "./ui/overlay";
 import { addLauncher } from "./ui/launcher";
 import { fetchCurrentUser } from "./api/endpoints";
+
+setDiagSource("app");
 
 declare global {
   interface Window {
