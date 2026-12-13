@@ -90,7 +90,14 @@ export interface SaveDraftResult {
  */
 export async function saveDraft(params: SaveDraftParams): Promise<SaveDraftResult> {
   diag("save:start");
-  const result = await saveDraftInner(params);
+  let result: SaveDraftResult;
+  try {
+    result = await saveDraftInner(params);
+  } catch (err) {
+    // 想定外の例外でも、記録が save:start で途切れないようにする
+    diag("save:fail");
+    throw err;
+  }
   diag(
     result.ok
       ? "save:ok"

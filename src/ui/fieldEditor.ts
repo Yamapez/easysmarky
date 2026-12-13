@@ -447,11 +447,8 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
     choiceHints.innerHTML =
       "<span><kbd>←</kbd><kbd>→</kbd>選択肢を移動</span>" +
       `<span><kbd>Shift</kbd>+<kbd>↵</kbd>次の設問</span>` +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>←</kbd><kbd>→</kbd>前後の設問</span>` +
       "<span><kbd>Alt</kbd>+<kbd>↵</kbd>次の未入力</span>" +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>↑</kbd><kbd>↓</kbd>ページ送り</span>` +
-      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>` +
-      "<span><kbd>Esc</kbd>閉じる</span>";
+      `<span><kbd>${CMD_LABEL}</kbd>+<kbd>S</kbd>下書き保存</span>`;
     el.appendChild(choiceHints);
 
     return {

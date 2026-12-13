@@ -19,7 +19,7 @@ export function addLauncher(onClick: () => void): void {
     "min-height: 44px",
     "border: none",
     "border-radius: 22px",
-    "background: #2196c9",
+    "background: #1767A0",
     "color: #fff",
     "font-size: 13px",
     "font-weight: bold",

@@ -89,8 +89,10 @@ async function run(shadow: ShadowRoot, opts: CaptureOptions): Promise<void> {
     try {
       // 設定が閉じ、このプレビューが重なっている状態で撮り直す。プレビューは画面の外に出して写さない
       wrap.style.display = "none";
-      hide = hideBox.checked;
-      dataUrl = await snapshot(shadow, hide);
+      // 撮れたときだけ状態を進める。失敗したら、画像と同じ(前の)状態にチェックを戻す
+      const next = hideBox.checked;
+      dataUrl = await snapshot(shadow, next);
+      hide = next;
       img.src = dataUrl;
     } catch {
       hideBox.checked = hide;
