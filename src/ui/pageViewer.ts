@@ -124,6 +124,13 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
   let zoomFloor = remembered ?? 1;
   /** ＋/−/ピンチで手動に変えたら true。「全体」を押すまで、設問へのジャンプで自動ズームしない */
   let userZoomed = opts.initialZoom != null;
+  /**
+   * 手で動かした(＋/−・ピンチ・ホイール・ドラッグ・スクロールバー)あと true。
+   * 本文を読んでいる位置を設問の移動で動かさないための「固定」。同じページの設問へ移っても
+   * パンもズームもしない。別ページの設問へ移るときだけ、そのページの欄が見える位置へ寄せる。
+   * 「固定中 ✕」か「全体」で解く。倍率を端末に記憶して開いただけでは固定にしない
+   */
+  let held = false;
   let activeFieldId: number | null = null;
   /** showField() が要求した「まだ見せられていない」設問。画像の読み込み完了後にパンする */
   let pendingFocusId: number | null = null;
@@ -215,6 +222,19 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
     zoom.appendChild(readBtn);
   }
   bar.appendChild(zoom);
+
+  const holdBtn = document.createElement("button");
+  holdBtn.type = "button";
+  holdBtn.className = "es-viewer-hold";
+  holdBtn.textContent = "固定中 ✕";
+  holdBtn.setAttribute("aria-label", "表示の固定を解除して、選んだ設問へ寄せる");
+  holdBtn.hidden = true;
+  bar.appendChild(holdBtn);
+
+  function setHeld(value: boolean): void {
+    held = value;
+    holdBtn.hidden = !value;
+  }
 
   // --- 画像 + 解答欄の枠 ---
   const body = document.createElement("div");
@@ -488,24 +508,43 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
     // パンすると枠がビューアの大半を占め、直前の設問文が見えなくなる。
     // 低いほど拡大を抑え、上端を下げて文脈を多く残す。
     const short = vh < 320;
+    // 縦長の欄(縦書き)の設問文・本文はその右側にある。高さに余裕があるときは、欄の左端〜用紙の右端が
+    // 収まる倍率にして右端へ寄せる(欄の左だけを見る従来の寄せ方だと、右の設問文・本文が外れる)
+    const towardBody = !short && vh >= 480 && field.rim[3] > field.rim[2];
 
-    if (!userZoomed) {
-      const rimWidthFrac = field.rim[2] / sheet.width;
-      const contextFrac = Math.min(1, rimWidthFrac + 0.3);
-      const maxZoom = short ? 2 : 3;
-      // 記憶した倍率(zoomFloor)より小さくはしない。記憶が無いときは従来どおり 1 以上
-      const nextScale = Math.max(zoomFloor, Math.min(maxZoom, Math.max(1, 1 / contextFrac)));
-      if (Math.abs(nextScale - zoomScale) > 0.01) {
-        zoomScale = nextScale;
-        render();
+    if (!userZoomed && !held) {
+      if (towardBody) {
+        const rangeFrac = Math.min(1, (sheet.width - field.rim[0]) / sheet.width + 0.03);
+        const needed = Math.max(zoomFloor, Math.min(3, Math.max(1, 1 / rangeFrac)));
+        // すでに収まっていて大きすぎもしないなら倍率は動かさない(同じ列の設問を渡るとき、画面が伸び縮みしない)
+        if (zoomScale < needed - 0.01 || zoomScale > needed + 0.6) {
+          zoomScale = needed;
+          render();
+        }
+      } else {
+        const rimWidthFrac = field.rim[2] / sheet.width;
+        const contextFrac = Math.min(1, rimWidthFrac + 0.3);
+        const maxZoom = short ? 2 : 3;
+        // 記憶した倍率(zoomFloor)より小さくはしない。記憶が無いときは従来どおり 1 以上
+        const nextScale = Math.max(zoomFloor, Math.min(maxZoom, Math.max(1, 1 / contextFrac)));
+        if (Math.abs(nextScale - zoomScale) > 0.01) {
+          zoomScale = nextScale;
+          render();
+        }
       }
     }
 
     requestAnimationFrame(() => {
       const box = rimEls.get(fieldId);
       if (!box) return;
+      let left = box.offsetLeft + box.offsetWidth / 2 - vw / 2;
+      if (towardBody) {
+        // 右端(本文側)へ寄せる。範囲が画面より広いときは、欄の左端が少し余白を残して見える位置まで
+        const toRight = canvas.offsetWidth - vw;
+        left = Math.min(toRight, box.offsetLeft - vw * 0.05);
+      }
       scroll.scrollTo({
-        left: box.offsetLeft + box.offsetWidth / 2 - vw / 2,
+        left,
         // 上端をやや上寄りに置く。枠の直前にある設問文が視界に入るように
         top: box.offsetTop - vh * (short ? 0.55 : 0.35),
       });
@@ -521,9 +560,15 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
       paintRims();
       return;
     }
-    pendingFocusId = fieldId;
     // 種別(問題/解答用紙)は変えない。読んでいる途中で勝手に切り替わらないようにする
     const wanted = pageArrayIndex(images, field.page);
+    // 固定中は、同じページの間は表示を動かさない(枠の色だけ変える)
+    if (held && index === wanted) {
+      pendingFocusId = null;
+      paintRims();
+      return;
+    }
+    pendingFocusId = fieldId;
     if (index !== wanted) {
       goTo(source, wanted);
     } else {
@@ -532,6 +577,16 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
     whenImageReady(focusActiveRim);
   }
 
+  holdBtn.addEventListener("click", () => {
+    setHeld(false);
+    // 「全体」と同じく自動の寄せ方へ戻す(倍率も設問に合わせ直す)
+    userZoomed = false;
+    // 解いたら、選んでいる設問へ寄せ直す
+    if (activeFieldId != null) {
+      pendingFocusId = activeFieldId;
+      whenImageReady(focusActiveRim);
+    }
+  });
   prevBtn.addEventListener("click", () => {
     pendingFocusId = null;
     goTo(source, index - 1);
@@ -542,12 +597,14 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
   });
   zoomInBtn.addEventListener("click", () => {
     userZoomed = true;
+    setHeld(true);
     zoomScale = ZOOM_STEPS.find((s) => s > zoomScale + 0.01) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
     rememberZoom(zoomScale);
     render();
   });
   zoomOutBtn.addEventListener("click", () => {
     userZoomed = true;
+    setHeld(true);
     zoomScale = [...ZOOM_STEPS].reverse().find((s) => s < zoomScale - 0.01) ?? ZOOM_STEPS[0];
     rememberZoom(zoomScale);
     render();
@@ -555,6 +612,7 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
   zoomFitBtn.addEventListener("click", () => {
     zoomScale = 1;
     userZoomed = false;
+    setHeld(false);
     // 「全体」は記憶も消す(次回から従来どおりの自動ズームに戻る)。下限もこの画面の中で 1 に戻す
     zoomFloor = 1;
     rememberZoom(null);
@@ -567,6 +625,8 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
   scroll.style.touchAction = "pan-x pan-y";
   /** 押されている指の位置(pointerId → clientX/Y)。離れたら消す */
   const pointers = new Map<number, { x: number; y: number }>();
+  /** 指を置いた位置。8px 以上動いたらドラッグ(パン)とみなす。タップの揺れでは固定しない */
+  const pressStart = new Map<number, { x: number; y: number }>();
   /** ピンチ開始時の状態。開始距離・開始倍率と、開始時の中心点(canvas の割合座標) */
   let pinch: { startDist: number; startZoom: number; fracX: number; fracY: number } | null = null;
   /** ピンチ中と離した直後は、枠の click を捨てる(2本指で枠を触っても入力に入らないように) */
@@ -634,6 +694,7 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
     zoomScale = clampZoom(pinch.startZoom * (dist / pinch.startDist));
     userZoomed = true;
+    setHeld(true);
     applyCanvasWidth();
     // 同じ画像上の点が、指の中心に留まるようにスクロールを補正する
     const center = centerInScroll(a, b);
@@ -667,16 +728,28 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
     }
     if (pointers.size === 0 && suppressTimer == null) suppressClicks = false;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pressStart.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 2) startPinch();
+  });
+  // 手でスクロールしたら固定する。プログラムのスクロールと見分けるため、scroll イベントそのものは見ず、
+  // ホイール・指を置いたままの移動・指を置いている間のスクロール(スクロールバーのドラッグ)だけを手の操作とみなす
+  scroll.addEventListener("wheel", () => setHeld(true), { passive: true });
+  scroll.addEventListener("scroll", () => {
+    if (pointers.size > 0) setHeld(true);
   });
   scroll.addEventListener("pointermove", (event: PointerEvent) => {
     const p = pointers.get(event.pointerId);
     if (!p) return;
+    const start = pressStart.get(event.pointerId);
+    if (!held && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) setHeld(true);
     p.x = event.clientX;
     p.y = event.clientY;
     if (pinch) updatePinch();
   });
   const endPointer = (event: PointerEvent): void => {
+    pressStart.delete(event.pointerId);
+    // 指でのパンはブラウザが引き取り、pointercancel で終わる(wheel も来ない)。これも手の操作とみなす
+    if (event.type === "pointercancel" && event.pointerType === "touch" && pointers.has(event.pointerId)) setHeld(true);
     if (!pointers.delete(event.pointerId)) return;
     if (pinch && pointers.size < 2) finishPinch();
     if (pointers.size === 0) scheduleClickRelease();

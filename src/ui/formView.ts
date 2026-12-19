@@ -24,9 +24,17 @@ import {
 } from "../storage/backup";
 import { saveLastSheet } from "../storage/listState";
 import { loadPrefs, onPrefsChange } from "../storage/prefs";
-import { createFieldEditor, fieldLabel, fieldOverflows, fieldShortLabel, type FieldEditorHandle } from "./fieldEditor";
+import {
+  createFieldEditor,
+  fieldLabel,
+  fieldOverflows,
+  fieldShortLabel,
+  type FieldEditorHandle,
+  type FieldEditorOptions,
+} from "./fieldEditor";
 import type { HeaderHandle } from "./overlay";
 import { readingWindowRect } from "../model/readingWindow";
+import { fieldGroupKey, fieldGroupName, questionWindowRect } from "../model/questionWindow";
 import {
   createPageViewer,
   pageArrayIndex,
@@ -440,7 +448,7 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
       id: f.id,
       page: f.page,
       label: f.label,
-      group: parts.length > 1 ? parts.slice(0, -1).join(" ") : "",
+      group: raw ? fieldGroupName(raw) : "",
       short: parts.length > 1 ? parts[parts.length - 1] : f.label,
       locked: f.locked,
     };
@@ -661,6 +669,34 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
 
   let renderedFieldId: number | null = null;
 
+  /**
+   * 設問文の切り出し。同じページの同じ設問のまとまり(11 ⓐ〜ⓔ など)は全員が同じ範囲を見る。
+   * 編集できない欄(氏名欄など)や、座標系が分からないときは出さない。
+   */
+  function questionWindowFor(field: EditableField): FieldEditorOptions["questionWindow"] {
+    if (!isEditable(field)) return undefined;
+    const sheet = answerPageSize(report.base_sheet, answerImages, field.raw.page);
+    if (!sheet) return undefined;
+    const key = fieldGroupKey(field.raw);
+    const onPage = fields.filter((f) => f.raw.page === field.raw.page);
+    const group = onPage.filter((f) => fieldGroupKey(f.raw) === key);
+    const others = onPage.filter((f) => fieldGroupKey(f.raw) !== key);
+    const area = questionWindowRect(
+      group.map((f) => f.raw.rim),
+      others.map((f) => f.raw.rim),
+      sheet,
+    );
+    if (!area) return undefined;
+    return {
+      area,
+      fields: group.map((f) => {
+        const label = fieldShortLabel(f);
+        const parts = [f.raw.part1, f.raw.part2, f.raw.part3].filter((p): p is string => p != null && p !== "");
+        return { id: f.raw.id, rim: f.raw.rim, short: parts.length > 1 ? parts[parts.length - 1] : label };
+      }),
+    };
+  }
+
   function renderEditor(): void {
     editor?.destroy();
     editorBody.innerHTML = "";
@@ -679,6 +715,7 @@ export async function renderFormView(container: HTMLElement, opts: FormViewOptio
       questionSheetWidth: questionSize?.width ?? 0,
       questionSheetHeight: questionSize?.height ?? 0,
       sheetDpi: report.base_sheet?.dpi,
+      questionWindow: questionWindowFor(field),
       onGrid: (grid) => {
         // マス目の検出結果を、この設問の本体へ覚える。未保存にはしない(開いただけで保存を促さないため)。
         // エディタは複製を編集するので、本体は id で引き直す(入力後は本体が複製に置き換わっている)

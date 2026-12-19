@@ -499,6 +499,52 @@ const BASE_CSS = `
   border: 1px dashed #1767A0;
   box-sizing: border-box;
 }
+/* 設問文の切り出し(同じ設問のまとまり単位)。狭い画面では上の用紙ペインが本文側へ寄るので出さない。
+   幅と高さは fieldEditor が JS で決める(幅いっぱいに出し、高さは .es-qwin-scroll の中でスクロールさせる) */
+.es-qwin { display: none; }
+.es-qwin-head {
+  font-size: 12px;
+  color: #4A5860;
+  margin-bottom: 6px;
+}
+.es-qwin-scroll {
+  max-height: calc(var(--es-vvh, 100vh) * .36);
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+}
+.es-qwin-wrap {
+  position: relative;
+}
+.es-qwin-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.es-qwin-rim {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed rgba(23, 103, 160, .5);
+  pointer-events: none;
+}
+.es-qwin-rim.active {
+  border: 2px solid #1767A0;
+  background: rgba(23, 103, 160, .12);
+}
+.es-qwin-rim span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-100%);
+  background: rgba(23, 103, 160, .55);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+.es-qwin-rim.active span { background: #1767A0; }
 /* 問題プレビュー(解答欄の横に置く「目安」の切り出し画像)は、狭い画面では出さない */
 .es-question-preview {
   display: none;
@@ -884,6 +930,15 @@ button:focus-visible,
   align-items: center;
   gap: 4px;
 }
+/* 手で動かして固定しているとき。押すと解除して、選んでいる設問へ寄せ直す */
+.es-viewer-bar button.es-viewer-hold {
+  background: #fff8e1;
+  border-color: #c79100;
+  color: #7a5600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.es-viewer-bar button.es-viewer-hold[hidden] { display: none; }
 .es-viewer-count {
   font-size: 13px;
   color: #555;
@@ -1088,6 +1143,17 @@ button:focus-visible,
     flex: 1 1 30%;
     min-width: 0;
   }
+  .es-qwin {
+    display: block;
+    /* 解答欄プレビューの横に置く。広げすぎると解答欄プレビューが押し下げられるので 40% まで */
+    flex: 0 1 40%;
+    min-width: 0;
+    margin-bottom: 14px;
+  }
+  /* 解答欄プレビュー・設問・(あれば)問題の目安を、この順で1行目から並べる。設問が下へ回って入力欄を押し下げないように */
+  .es-preview-row.has-qwin .es-preview-slot { flex-basis: 50%; }
+  .es-preview-row.has-qwin .es-qwin { flex-basis: 38%; }
+  .es-preview-row.has-qwin .es-question-preview { order: 2; }
 }
 
 /* ===== スマホ: 問題ページと入力を常に上下同時に見せる ===== */

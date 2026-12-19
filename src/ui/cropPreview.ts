@@ -31,6 +31,11 @@ export interface CropPreviewOptions {
    * 周囲を少し広く見せて位置関係を判断できるようにする。
    */
   extraPadding?: number;
+  /**
+   * 指定すると、rim ± 余白ではなくこの矩形(rim の座標系)をそのまま切り出す。
+   * 設問文の切り出しのように、解答欄の周りに限らない範囲を見せるときに使う。用紙の内側に詰める
+   */
+  area?: CropRect;
 }
 
 /**
@@ -63,10 +68,13 @@ export function drawCropPreview(opts: CropPreviewOptions): Promise<CropRect> {
 
       // 切り出し範囲(base_sheet座標)。用紙の外へ出る分は上下左右それぞれで詰める
       const pad = cutMargin + Math.max(0, opts.extraPadding ?? 0);
-      const left = Math.max(0, rimX - pad);
-      const top = Math.max(0, rimY - pad);
-      const right = sheetW > 0 ? Math.min(sheetW, rimX + rimW + pad) : rimX + rimW + pad;
-      const bottom = sheetH > 0 ? Math.min(sheetH, rimY + rimH + pad) : rimY + rimH + pad;
+      const a = opts.area;
+      const left = Math.max(0, a ? a.x : rimX - pad);
+      const top = Math.max(0, a ? a.y : rimY - pad);
+      const rightWanted = a ? a.x + a.width : rimX + rimW + pad;
+      const bottomWanted = a ? a.y + a.height : rimY + rimH + pad;
+      const right = sheetW > 0 ? Math.min(sheetW, rightWanted) : rightWanted;
+      const bottom = sheetH > 0 ? Math.min(sheetH, bottomWanted) : bottomWanted;
       const cropW = Math.max(0, right - left);
       const cropH = Math.max(0, bottom - top);
 
