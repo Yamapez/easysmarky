@@ -51,6 +51,14 @@ export interface FieldEditorOptions {
   questionSheetHeight: number;
   /** base_sheet.dpi。プレビューに足す余白を実寸(mm)基準で決めるのに使う */
   sheetDpi?: number;
+  /**
+   * 設問文の切り出し(同じ設問のまとまり単位)。指定すると解答欄プレビューの横に出す。
+   * area は解答用紙の座標系(rim と同じ)。fields はまとまりの小問で、いまの設問を強調する
+   */
+  questionWindow?: {
+    area: { x: number; y: number; width: number; height: number };
+    fields: { id: number; rim: [number, number, number, number]; short: string }[];
+  };
   onChange: (field: EditableField) => void;
   /**
    * マス目の検出が終わったときに呼ぶ(開いたときに1回)。内容を保存対象にはしない:
@@ -270,6 +278,84 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
     });
   }
 
+  // --- 設問文の切り出し(同じ設問のまとまり単位。どの小問を選んでも同じ範囲) ---
+  // 設問文は解答欄の右(縦書き)・上(横書き)に印字されている。小問ごとに欄の真横を切ると、
+  // 縦に並んだ ⓑ 以降で設問文の頭が切れるため、まとまり全体の設問文を出し、いまの小問の枠だけ強調する。
+  let qwObserver: ResizeObserver | null = null;
+  const qw = opts.questionWindow;
+  if (opts.pageImage && qw && qw.area.width > 0 && qw.area.height > 0) {
+    const box = document.createElement("div");
+    box.className = "es-qwin";
+    const head = document.createElement("div");
+    head.className = "es-qwin-head";
+    const pos = qw.fields.findIndex((f) => f.id === field.raw.id);
+    head.textContent = qw.fields.length > 1 && pos >= 0 ? `設問(${qw.fields.length}問中${pos + 1}問目)` : "設問";
+    // 縦に長い切り出し(ページの欄全体の帯)を読める大きさで見せるため、高さは上限を設けて中でスクロールさせる。
+    // 縮めると文字が読めなくなる。先頭(設問文の頭)から見え、下へ送ると下の小問のあたりが見える
+    const scrollBox = document.createElement("div");
+    scrollBox.className = "es-qwin-scroll";
+    const wrap = document.createElement("div");
+    wrap.className = "es-qwin-wrap";
+    const canvas = document.createElement("canvas");
+    canvas.className = "es-qwin-canvas";
+    wrap.appendChild(canvas);
+    box.appendChild(head);
+    scrollBox.appendChild(wrap);
+    box.appendChild(scrollBox);
+    previewRow.appendChild(box);
+    previewRow.classList.add("has-qwin");
+
+    drawCropPreview({
+      canvas,
+      pageImage: opts.pageImage,
+      rim: field.raw.rim,
+      cutMargin,
+      sheetWidth: opts.sheetWidth,
+      sheetHeight: opts.sheetHeight,
+      area: qw.area,
+    })
+      .then((rect) => {
+        if (rect.width <= 0 || rect.height <= 0) return;
+        // 欄の枠は切り出しに対する百分率で置く(表示サイズが変わっても追従する)
+        for (const f of qw.fields) {
+          const [rx, ry, rw, rh] = f.rim;
+          const mark = document.createElement("div");
+          mark.className = "es-qwin-rim" + (f.id === field.raw.id ? " active" : "");
+          mark.style.left = `${((rx - rect.x) / rect.width) * 100}%`;
+          mark.style.top = `${((ry - rect.y) / rect.height) * 100}%`;
+          mark.style.width = `${(rw / rect.width) * 100}%`;
+          mark.style.height = `${(rh / rect.height) * 100}%`;
+          if (qw.fields.length > 1) {
+            const tag = document.createElement("span");
+            tag.textContent = f.short;
+            mark.appendChild(tag);
+          }
+          wrap.appendChild(mark);
+        }
+        const fit = (): void => {
+          const availW = scrollBox.clientWidth;
+          if (availW <= 0) return;
+          const ratio = canvas.width / canvas.height;
+          // 使える幅いっぱい(縦スクロールの余地を残すため、幅は箱いっぱいにしない)
+          const w = Math.min(availW, 420);
+          const wPx = `${Math.max(1, w)}px`;
+          const hPx = `${Math.max(1, w / ratio)}px`;
+          if (wrap.style.width !== wPx || wrap.style.height !== hPx) {
+            wrap.style.width = wPx;
+            wrap.style.height = hPx;
+          }
+        };
+        // 測るのは外側のスクロール箱。wrap 自身を観測すると、広げるたびに再発火する
+        const observer = new ResizeObserver(fit);
+        observer.observe(scrollBox);
+        qwObserver = observer;
+        window.requestAnimationFrame(fit);
+      })
+      .catch(() => {
+        /* 切り出しが読めない場合は出さない */
+      });
+  }
+
   // 直前に描画した内容。ResizeObserver はリサイズ中に連続発火するが、
   // renderAnswerText() は毎回 canvas を作って PNG をエンコードするため、
   // 同じ結果になる呼び出しは捨てる。
@@ -459,6 +545,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       toggleDirection: () => false,
       destroy: () => {
         choiceObserver.disconnect();
+        qwObserver?.disconnect();
         unwatchViewport();
       },
     };
@@ -607,6 +694,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       setDirection(field.direction === Direction.Horizon ? Direction.Vertical : Direction.Horizon),
     destroy: () => {
       resizeObserver.disconnect();
+      qwObserver?.disconnect();
       unwatchViewport();
     },
   };

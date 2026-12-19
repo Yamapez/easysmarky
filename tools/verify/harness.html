@@ -26,6 +26,7 @@ window.__easysmarkyCaptureUrl = "/dist/easysmarky.capture.js";
 <script src="harness-d2.js"></script>
 <script src="harness-d3.js"></script>
 <script src="harness-d4.js"></script>
+<script src="harness-d5.js"></script>
 
 <script>
 // ============================================================
@@ -83,6 +84,12 @@ const RIMS = [
   // 編集不可カードは「手書きのみ」の理由を出す(drive.mjs で見る)。
   { id: 7, page: 2, part3: "キ", rim: [40, 960, 500, 100], fill: "#fff0e6", type: 2 },
 ];
+
+// シナリオが解答欄を足せるようにする(d5: 縦書きの小問が縦に並ぶ設問のまとまり)。指定が無ければ何も足さない
+{
+  const extra = window.__esScenarios?.[new URLSearchParams(location.search).get("scenario")]?.extraRims;
+  if (extra) RIMS.push(...extra);
+}
 
 function makePage(text, lines, bg, page, rims) {
   const [sw, sh] = page.sheet;
@@ -155,9 +162,9 @@ const SHEET_LIST = {
   max_report_count: 1, report_nos: [1], sheet_types: [1],
 };
 
-function field(id, page, part3, rim, answerTexts, answerType, choices) {
+function field(id, page, part3, rim, answerTexts, answerType, choices, part1 = "問1", part2 = "(1)") {
   return {
-    id, page, kind: 0, part1: "問1", part2: "(1)", part3,
+    id, page, kind: 0, part1, part2, part3,
     allot: 5, rim, answer_type: answerType || 1,
     answer_texts: answerTexts || [], answer_images: [], base64_canvas: null, choice_texts: choices || [],
   };
@@ -209,7 +216,9 @@ const REPORT = {
             : r.id === 6 ? [EXISTING_CHOICE_TEXT]
             : [],
           r.type ?? 1,
-          r.choices)),
+          r.choices,
+          r.part1,
+          r.part2)),
   base64_question_images: [QUESTION_PAGE_1, QUESTION_PAGE_2],
   base64_answer_images: [ANSWER_PAGE_1, ANSWER_PAGE_2],
   message: null, before_student_sheet_id: null, subject_name: "国語総合 第1回",
