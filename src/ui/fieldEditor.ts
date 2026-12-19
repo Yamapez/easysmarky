@@ -283,7 +283,10 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
   // 縦に並んだ ⓑ 以降で設問文の頭が切れるため、まとまり全体の設問文を出し、いまの小問の枠だけ強調する。
   let qwObserver: ResizeObserver | null = null;
   const qw = opts.questionWindow;
-  if (opts.pageImage && qw && qw.area.width > 0 && qw.area.height > 0) {
+  let destroyed = false;
+  // 狭い画面では出さない(CSS でも隠す)。見えない切り出しのために大きな canvas を作らない
+  const wide = window.matchMedia("(min-width: 900px)").matches;
+  if (wide && opts.pageImage && qw && qw.area.width > 0 && qw.area.height > 0) {
     const box = document.createElement("div");
     box.className = "es-qwin";
     const head = document.createElement("div");
@@ -315,7 +318,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       area: qw.area,
     })
       .then((rect) => {
-        if (rect.width <= 0 || rect.height <= 0) return;
+        if (destroyed || rect.width <= 0 || rect.height <= 0) return;
         // 欄の枠は切り出しに対する百分率で置く(表示サイズが変わっても追従する)
         for (const f of qw.fields) {
           const [rx, ry, rw, rh] = f.rim;
@@ -544,6 +547,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
       // 選択式には書字方向の設定が無い
       toggleDirection: () => false,
       destroy: () => {
+        destroyed = true;
         choiceObserver.disconnect();
         qwObserver?.disconnect();
         unwatchViewport();
@@ -693,6 +697,7 @@ export function createFieldEditor(opts: FieldEditorOptions): FieldEditorHandle {
     toggleDirection: () =>
       setDirection(field.direction === Direction.Horizon ? Direction.Vertical : Direction.Horizon),
     destroy: () => {
+      destroyed = true;
       resizeObserver.disconnect();
       qwObserver?.disconnect();
       unwatchViewport();

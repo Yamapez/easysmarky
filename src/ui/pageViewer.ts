@@ -579,6 +579,8 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
 
   holdBtn.addEventListener("click", () => {
     setHeld(false);
+    // 「全体」と同じく自動の寄せ方へ戻す(倍率も設問に合わせ直す)
+    userZoomed = false;
     // 解いたら、選んでいる設問へ寄せ直す
     if (activeFieldId != null) {
       pendingFocusId = activeFieldId;
@@ -746,6 +748,8 @@ export function createPageViewer(opts: PageViewerOptions): PageViewerHandle {
   });
   const endPointer = (event: PointerEvent): void => {
     pressStart.delete(event.pointerId);
+    // 指でのパンはブラウザが引き取り、pointercancel で終わる(wheel も来ない)。これも手の操作とみなす
+    if (event.type === "pointercancel" && event.pointerType === "touch" && pointers.has(event.pointerId)) setHeld(true);
     if (!pointers.delete(event.pointerId)) return;
     if (pinch && pointers.size < 2) finishPinch();
     if (pointers.size === 0) scheduleClickRelease();

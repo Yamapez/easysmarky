@@ -65,7 +65,9 @@ export function questionWindowRect(groupRims: Rim[], otherRims: Rim[], sheet: Sh
   const q = QUESTION_WINDOW;
   const g = bbox(groupRims);
   const band = bbox([...groupRims, ...otherRims]);
-  const vertical = g.y1 - g.y0 > g.x1 - g.x0;
+  // 向きは、まとまり全体の外接矩形ではなく欄ごとの縦横で決める(短い縦の欄が横に並ぶ設問も縦書き)
+  const tall = groupRims.filter(([, , w, h]) => h > w).length;
+  const vertical = tall * 2 >= groupRims.length;
 
   let x0: number;
   let y0: number;
